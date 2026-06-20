@@ -1,0 +1,154 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này trình bày các nền tảng lý thuyết và công nghệ được sử dụng để hiện thực các yêu cầu đã phân tích ở Chương 2. Nội dung tập trung vào pipeline nhận diện khuôn mặt, phát hiện khuôn mặt, ước lượng tư thế đầu, FSPF, chưng cất tri thức, phương pháp so khớp embedding và các công nghệ triển khai hệ thống.
+
+\section{Tổng quan nhận diện khuôn mặt}
+
+Một hệ thống nhận diện khuôn mặt hiện đại thường gồm bốn bước chính: phát hiện khuôn mặt, căn chỉnh khuôn mặt, trích xuất đặc trưng và so khớp. Bước phát hiện trả về bounding box và landmark. Bước căn chỉnh chuẩn hóa vị trí mắt, mũi, miệng để giảm khác biệt hình học. Bước trích đặc trưng biến ảnh khuôn mặt thành embedding có số chiều cố định. Cuối cùng, embedding truy vấn được so sánh với embedding trong database bằng một độ đo như cosine similarity hoặc cosine distance.
+
+Các mô hình deep face recognition như ArcFace \cite{deng2019arcface} và AdaFace \cite{kim2022adaface} cải thiện khả năng phân tách danh tính bằng các hàm mất mát margin trên không gian đặc trưng. Tuy nhiên, trong bài toán camera góc cao, khác biệt giữa ảnh đăng ký và ảnh runtime không chỉ đến từ danh tính mà còn từ pose, kích thước mặt và chất lượng khung hình. Vì vậy, đồ án không dùng recognizer như một khối độc lập mà đặt recognizer trong pipeline có pose estimation, pre-decision và matcher có margin.
+
+\section{Phát hiện khuôn mặt bằng SCRFD/InsightFace}
+
+SCRFD là detector khuôn mặt được dùng trong hệ sinh thái InsightFace, có khả năng phát hiện bounding box và landmark khuôn mặt từ ảnh đầu vào \cite{insightface_scrfd}. Trong hệ thống, SCRFD đóng vai trò cổng vào của pipeline: nếu detector không phát hiện đúng mặt, các bước pose estimation, alignment và recognition đều không có dữ liệu đáng tin cậy. Model \texttt{buffalo\_l} trong InsightFace cung cấp detector ONNX \texttt{det\_10g.onnx}; cấu hình runtime trong Markdown ghi nhận \texttt{det\_size=1280} và \texttt{det\_thresh=0.35}.
+
+So với các detector truyền thống dựa trên đặc trưng thủ công, detector deep learning ổn định hơn trong điều kiện nhiều góc nhìn và ánh sáng. Tuy nhiên, detector vẫn có thể thất bại khi mặt quá nhỏ hoặc bị che khuất mạnh. Vì vậy, pipeline bổ sung điều kiện kích thước tối thiểu như \texttt{min\_rec\_face\_size=48} để tránh nhận diện trên crop quá kém.
+
+\begin{table}[H]
+\centering
+\caption{Vai trò của các công nghệ trong pipeline nhận diện}
+\label{tab:tech-alternatives}
+\begin{tabular}{|L{3cm}|L{4cm}|L{6cm}|}
+\hline
+\textbf{Bước} & \textbf{Công nghệ dùng} & \textbf{Vai trò} \\ \hline
+Phát hiện mặt & SCRFD/InsightFace & Trả về bounding box, landmark và detection score. \\ \hline
+Ước lượng pose & WQuatNet & Ước lượng yaw, pitch, roll để lọc pose quá khuất. \\ \hline
+Trích đặc trưng & FSPF & Sinh embedding 512 chiều bền hơn với pose lớn. \\ \hline
+So khớp & Cosine distance + margin & Quyết định recognized/unknown dựa trên khoảng cách và độ cách biệt top1/top2. \\ \hline
+Vận hành & Flask + MJPEG + REST & Cung cấp dashboard và API edge--control. \\ \hline
+\end{tabular}
+\end{table}
+
+\section{Ước lượng tư thế đầu bằng WQuatNet}
+
+Tư thế đầu thường được biểu diễn bằng ba góc yaw, pitch và roll. Yaw thể hiện quay trái--phải, pitch thể hiện cúi--ngẩng, còn roll thể hiện nghiêng vai. Trong bài toán camera góc cao, yaw và pitch lớn làm một phần khuôn mặt bị khuất, khiến embedding của cùng một người lệch xa so với ảnh đăng ký. WQuatNet được dùng để ước lượng các góc này và hỗ trợ bước pre-decision trong pipeline.
+
+Bảng~\ref{tab:wquatnet-mae} so sánh sai số tuyệt đối trung bình (MAE, đơn vị độ, giá trị càng nhỏ càng tốt) của WQuatNet với một số phương pháp ước lượng tư thế đầu khác trên tập CMU dải góc hẹp. Theo công bố chính thức của mô hình WQuatNet \cite{algabri2025wquatnet}, WQuatNet đạt MAE trung bình 5.62 độ (yaw 4.67, pitch 6.77, roll 5.42), tốt hơn 6DRepNet (6.14) và DirectMHP (6.91). Lợi thế của WQuatNet thể hiện rõ hơn ở các tập có dải góc rộng và nhiều profile như AGORA, nơi mô hình đạt MAE thấp nhất trong nhóm so sánh; đây là đặc tính phù hợp với bài toán camera góc cao có nhiều khuôn mặt nghiêng.
+
+\begin{table}[H]
+\centering
+\caption{So sánh MAE (độ) của các phương pháp ước lượng tư thế đầu trên CMU dải góc hẹp}
+\label{tab:wquatnet-mae}
+\begin{tabular}{|L{3.2cm}|C{1.6cm}|C{1.6cm}|C{1.6cm}|C{1.8cm}|}
+\hline
+\textbf{Phương pháp} & \textbf{Yaw} & \textbf{Pitch} & \textbf{Roll} & \textbf{MAE} \\ \hline
+DirectMHP & 5.75 & 8.01 & 6.96 & 6.91 \\ \hline
+6DRepNet & 5.20 & 7.22 & 6.00 & 6.14 \\ \hline
+6DoF-HPE & 5.13 & 6.99 & 5.77 & 5.96 \\ \hline
+\textbf{WQuatNet} & \textbf{4.67} & \textbf{6.77} & \textbf{5.42} & \textbf{5.62} \\ \hline
+\end{tabular}
+\end{table}
+
+Để làm rõ hơn sự lựa chọn WQuatNet làm bộ lọc tư thế đầu thay vì mô hình HopeNet gốc \cite{ruiz2018fine} (vốn được dùng để sinh vector điều chế pose trong FSPF), Bảng~\ref{tab:wquatnet-hopenet} trình bày kết quả so sánh sai số MAE giữa hai mô hình trên các tập dữ liệu tiêu chuẩn AFLW2000 và BIWI. Kết quả thực nghiệm cho thấy WQuatNet giảm đáng kể sai số góc xoay ở cả ba chiều so với HopeNet. Cụ thể, trên tập AFLW2000, WQuatNet giảm sai số trung bình từ 6.16 độ của HopeNet xuống còn 3.75 độ (cải thiện khoảng 39.1\%); trên tập BIWI, sai số cũng được cải thiện từ 4.89 độ xuống còn 3.58 độ (cải thiện khoảng 26.8\%). Sự vượt trội về độ chính xác ước lượng góc của WQuatNet đảm bảo độ tin cậy khi lọc bỏ các khuôn mặt nghiêng quá mức ở khâu tiền xử lý của hệ thống.
+
+\begin{table}[H]
+\centering
+\caption{So sánh MAE (độ) giữa HopeNet và WQuatNet trên tập AFLW2000 và BIWI}
+\label{tab:wquatnet-hopenet}
+\begin{tabular}{|L{4.2cm}|C{1.6cm}|C{1.6cm}|C{1.6cm}|C{1.8cm}|}
+\hline
+\textbf{Tập dữ liệu / Phương pháp} & \textbf{Yaw} & \textbf{Pitch} & \textbf{Roll} & \textbf{MAE} \\ \hline
+\multicolumn{5}{|l|}{\textbf{AFLW2000}} \\ \hline
+HopeNet \cite{ruiz2018fine} & 6.47 & 6.56 & 5.44 & 6.16 \\ \hline
+\textbf{WQuatNet} & \textbf{3.39} & \textbf{4.62} & \textbf{3.23} & \textbf{3.75} \\ \hline
+\multicolumn{5}{|l|}{\textbf{BIWI}} \\ \hline
+HopeNet \cite{ruiz2018fine} & 4.81 & 6.60 & 3.27 & 4.89 \\ \hline
+\textbf{WQuatNet} & \textbf{3.91} & \textbf{4.20} & \textbf{2.64} & \textbf{3.58} \\ \hline
+\end{tabular}
+\end{table}
+
+Trong runtime, hệ thống không ước lượng pose ở mọi frame mà cập nhật theo chu kỳ \texttt{pose\_every\_n\_frames=3} và cache theo track. Cách này giảm chi phí tính toán nhưng vẫn giữ đủ thông tin để loại các khung hình quá khuất, ví dụ khi \texttt{|yaw|>90}, \texttt{pitch<-60} hoặc \texttt{pitch>45} với điều kiện mặt đủ lớn.
+
+\section{Feature-Space Pose Frontalization}
+
+Feature-Space Pose Frontalization (FSPF) là hướng xử lý pose trong không gian đặc trưng thay vì cố gắng dựng lại ảnh chính diện ở không gian pixel. Ý tưởng chính là học biểu diễn giúp embedding ít bị lệch bởi tư thế đầu, từ đó cùng một người ở các góc nhìn khác nhau vẫn có đặc trưng gần nhau hơn. Trong hệ thống, FSPF được dùng làm recognizer chính với model \texttt{fspf\_finetune}; kiến trúc liên quan ResNet50 IR, module frontalization và HopeNet.
+
+Kết quả thực nghiệm công bố của mô hình FSPF \cite{stanishev2025pose} duy trì kết quả tương đương với các mô hình nhận diện khuôn mặt mạnh hiện nay như InsightFace \texttt{buffalo\_l} trên các tập dữ liệu chuẩn như CPLFW \cite{zheng2018cross}, CFP-FP \cite{sengupta2016frontal}, LFW \cite{huang2008labeled} và CALFW \cite{zheng2017cross}. Đặc biệt, thực nghiệm đánh giá theo góc ghi nhận FSPF đạt hiệu quả nhận diện ổn định và vượt trội ở nhóm góc cực trị \texttt{|angle|>=70}. Đây là lý do đồ án chọn FSPF làm thuật toán nhận diện chính.
+
+\subsection{Chi tiết Kiến trúc FSPF}
+Kiến trúc FSPF thực hiện chuẩn hóa tư thế trực tiếp trong không gian đặc trưng. Hệ thống sử dụng ba thành phần chính bao gồm: (i) mạng nền (Backbone) ResNet50 IR để trích xuất vector đặc trưng danh tính thô $\mathbf{f}_{\text{input}} \in \mathbb{R}^{512}$ từ ảnh đầu vào; (ii) mạng ước lượng tư thế đầu (HopeNet) để trích xuất pose embedding vector $\mathbf{p} \in \mathbb{R}^{2048}$ đại diện cho yaw, pitch, roll; (iii) module chuẩn hóa tư thế (Frontalization Module) nhận đặc trưng danh tính thô $\mathbf{f}_{\text{input}}$ và pose embedding $\mathbf{p}$ để sinh ra đặc trưng chuẩn hóa chính diện $\mathbf{f}_{\text{frontalized}} \in \mathbb{R}^{512}$.
+
+Khối pose điều chế đặc trưng gồm hai khối liên kết đầy đủ độc lập \texttt{PoseFCBlock1} và \texttt{PoseFCBlock2} để chiếu pose embedding từ 2048 chiều về 512 chiều:
+\begin{equation}
+\mathbf{w}_1 = \text{PoseFCBlock1}(\mathbf{p}), \quad \mathbf{w}_2 = \text{PoseFCBlock2}(\mathbf{p})
+\label{eq:pose-fc-blocks}
+\end{equation}
+
+Khối biến đổi phi tuyến đặc trưng danh tính gồm hai khối mạng dư độc lập \texttt{ResidualFCBlock1} và \texttt{ResidualFCBlock2} để biến đổi $\mathbf{f}_{\text{input}}$ thành các đặc trưng trung gian phi tuyến:
+\begin{equation}
+\mathbf{x}_1 = \text{ResidualFCBlock1}(\mathbf{f}_{\text{input}}), \quad \mathbf{x}_2 = \text{ResidualFCBlock2}(\mathbf{f}_{\text{input}})
+\label{eq:residual-fc-blocks}
+\end{equation}
+
+Quá trình điều chế đặc trưng được thực hiện thông qua tích Hadamard và kết nối tắt:
+\begin{equation}
+\mathbf{f}_{\text{frontalized}} = \mathbf{w}_1 \odot \mathbf{x}_1 + \mathbf{w}_2 \odot \mathbf{x}_2 + \mathbf{f}_{\text{input}}
+\label{eq:fspf-modulation}
+\end{equation}
+
+\subsection{Chiến lược Huấn luyện hai giai đoạn}
+Quá trình huấn luyện mô hình FSPF được chia thành hai giai đoạn để đảm bảo sự hội tụ và tính ổn định của đặc trưng trích xuất:
+(i) Giai đoạn 1 (Pre-training) huấn luyện đồng thời cả mạng Backbone và Frontalization Module nhằm học được biểu diễn không gian đặc trưng ban đầu. Quá trình huấn luyện diễn ra trên tập dữ liệu MS1MV3 kết hợp với tập giả lập tư thế MS1M-Pose-Sim trong 18 epoch, batch size 256. Tốc độ học ban đầu bằng 0.1 và giảm đi 10 lần tại các epoch 10, 13 và 16. Hàm mất mát sử dụng là ArcFace Head ($m=0.35, s=32$) kết hợp với Cross-Entropy loss cho nhận diện danh tính.
+(ii) Giai đoạn 2 (Fine-tuning) tối ưu hóa chuyên biệt Frontalization Module để dịch chuyển đặc trưng của ảnh nghiêng về đặc trưng của ảnh chính diện tương ứng của cùng một người. Lúc này, toàn bộ trọng số của mạng Backbone được đóng băng để tránh phá vỡ không gian đặc trưng danh tính cơ sở. Quá trình fine-tune được thực hiện trên phân tập con biến thiên tư thế lớn trích xuất từ MS1MV3 và simulated pose-invariant datasets trong 24 epoch, batch size 256, với tốc độ học ban đầu cố định ở mức 0.0001. Hàm loss phức hợp gồm Cross-Entropy Loss (hệ số 0.5) và Adaptive MSE Loss (hệ số 2.0).
+
+\subsection{Các hàm mất mát trong FSPF}
+FSPF áp dụng ba hàm mất mát thiết kế riêng để căn chỉnh đặc trưng:
+(i) Cross-Entropy Loss (ArcFace Head) dùng để phân lớp danh tính, tối ưu khoảng cách góc giữa các class danh tính khác nhau với $m=0.35$ và $s=32$.
+(ii) AGPM MSE Loss (Attention-Guided Progressive Mapping MSE) đo lường khoảng cách bình phương trung bình giữa đặc trưng được chuẩn hóa $\mathbf{f}_{\text{frontalized}}$ và đặc trưng của ảnh chính diện mục tiêu $\mathbf{f}_{\text{target}}$ tương ứng của cùng một người, được gán trọng số lũy tiến theo độ lớn của đặc trưng đích:
+\begin{equation}
+\mathcal{L}_{\text{AGPM}} = \frac{1}{N} \sum_{i=1}^N \|\mathbf{f}_{\text{frontalized}}^{(i)} - \mathbf{f}_{\text{target}}^{(i)}\|^2_2 \cdot \text{sigmoid}(\|\mathbf{f}_{\text{target}}^{(i)}\|)
+\label{eq:agpm-mse-loss}
+\end{equation}
+(iii) Adaptive MSE Loss (ADAMSELoss) sử dụng một lớp tuyến tính Attention (\texttt{attention\_vector} có số chiều bằng 512) để tự động học trọng số $a_j$ cho từng chiều đặc trưng trong quá trình tính toán khoảng cách MSE, hướng mô hình tập trung vào việc căn chỉnh các chiều đặc trưng mang thông tin danh tính nhạy cảm nhất:
+\begin{equation}
+\mathcal{L}_{\text{ADAMSE}} = \frac{1}{N} \sum_{i=1}^N \sum_{j=1}^{512} a_j \cdot \left( f_{\text{frontalized}, j}^{(i)} - f_{\text{target}, j}^{(i)} \right)^2
+\label{eq:adamse-loss}
+\end{equation}
+Trong đó trọng số $a_j$ được học tự động từ lớp Linear và được chuẩn hóa thông qua hàm kích hoạt để đảm bảo tính ổn định.
+
+\section{So khớp embedding và cosine distance}
+
+Sau khi recognizer sinh embedding 512 chiều, hệ thống chuẩn hóa L2 và so sánh embedding truy vấn với database. Với hai vector đặc trưng \(\mathbf{x}\) và \(\mathbf{y}\), cosine similarity được tính như sau:
+
+\begin{equation}
+\mathrm{cos}(\mathbf{x},\mathbf{y}) = \frac{\mathbf{x}\cdot\mathbf{y}}{\|\mathbf{x}\|_2\|\mathbf{y}\|_2}
+\label{eq:cosine-similarity}
+\end{equation}
+
+Khi vector đã được chuẩn hóa L2, cosine similarity tương đương tích vô hướng. Hệ thống dùng cosine distance để xếp hạng ứng viên, đồng thời xét margin giữa kết quả tốt nhất và tốt thứ hai. Nếu khoảng cách tốt nhất vượt ngưỡng hoặc margin quá nhỏ, kết quả được trả về \texttt{Unknown} để giảm nhận nhầm. Khi số lượng embedding tăng, ANN index hoặc FAISS có thể được dùng để tăng tốc truy vấn.
+
+\section{Công nghệ triển khai hệ thống}
+
+Hệ thống được hiện thực chủ yếu bằng Python. PyTorch phục vụ huấn luyện và suy luận mô hình học sâu; ONNX Runtime hỗ trợ chạy các mô hình ONNX; OpenCV và GStreamer xử lý camera/RTSP; Flask cung cấp web dashboard và REST API; NumPy lưu trữ embedding và tính toán vector; FAISS là lựa chọn mở rộng cho tìm kiếm lân cận gần; Jetson AGX là mục tiêu triển khai biên. Các phiên bản đã ghi nhận từ tài liệu tổng hợp gồm torch 2.3 CUDA trên Jetson, InsightFace 0.7.3, ONNX Runtime 1.23 và OpenCV 4.5; các phiên bản trên PC cần xác minh lại trước khi nộp bản cuối.
+
+\begin{table}[H]
+\centering
+\caption{Công nghệ triển khai chính}
+\label{tab:deployment-tech}
+\begin{tabular}{|L{3.2cm}|L{3.2cm}|L{6.5cm}|}
+\hline
+\textbf{Nhóm} & \textbf{Công nghệ} & \textbf{Ghi chú} \\ \hline
+Ngôn ngữ & Python & Ngôn ngữ chính cho pipeline, webapp và công cụ. \\ \hline
+AI/ML & PyTorch, ONNX Runtime & Huấn luyện/suy luận mô hình; TensorRT là hướng tối ưu sau. \\ \hline
+Camera & OpenCV, GStreamer & Đọc webcam/RTSP, giải mã H264/H265, encode MJPEG. \\ \hline
+Web & Flask, HTML/CSS/JS & Dashboard nhúng template và REST API. \\ \hline
+Dữ liệu & NumPy, JSON, CSV & Lưu embedding, metadata và log sự kiện. \\ \hline
+Thiết bị & Jetson AGX, PC & Hỗ trợ all-in-one hoặc edge--control. \\ \hline
+Kiểm thử & pytest & Bộ 13 file test, 51 hàm test theo tài liệu tổng hợp. \\ \hline
+\end{tabular}
+\end{table}
+
+Chương này đã trình bày cơ sở lý thuyết và công nghệ cho pipeline nhận diện pose-aware. Các lựa chọn như SCRFD, WQuatNet, FSPF, cosine matching và Flask/REST là nền tảng để Chương 4 mô tả thiết kế, xây dựng và triển khai hệ thống.
+
+\end{document}

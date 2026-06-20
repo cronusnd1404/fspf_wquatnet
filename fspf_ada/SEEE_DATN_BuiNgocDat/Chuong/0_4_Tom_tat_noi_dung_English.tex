@@ -1,0 +1,10 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+\begin{center}
+    \Large{\textbf{ABSTRACT}}\\
+\end{center}
+\vspace{1cm}
+
+This graduation project develops a face-recognition-based attendance system for scenarios in which cameras are mounted at a high angle, subjects are relatively far from the camera, and faces are often non-frontal. Under these conditions, face images are affected by yaw, pitch, roll, small face size, illumination changes, and partial occlusion; consequently, recognition embeddings may become less reliable, especially for large head poses. The proposed approach combines SCRFD face detection, WQuatNet head pose estimation, Feature-Space Pose Frontalization (FSPF) for pose-robust feature representation, and cosine-distance matching with a top1/top2 margin rule. In addition to the recognition pipeline, the system provides a Flask web dashboard for live video monitoring, registered-person management, threshold tuning, PTZ control, and CSV attendance logging. The deployment architecture supports both an all-in-one mode and a distributed Jetson edge -- PC control mode through REST APIs and MJPEG streaming. Experimental evaluations show that FSPF maintains high accuracy comparable to state-of-the-art models on standard benchmarks and demonstrates superior performance in extreme-pose groups. The current system includes 51 automated tests to verify the pipeline. Real-camera accuracy, false acceptance/false rejection rates, practical FPS, and final operating thresholds remain future work.
+
+\end{document}

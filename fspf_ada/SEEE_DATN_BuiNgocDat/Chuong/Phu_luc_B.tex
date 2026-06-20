@@ -1,0 +1,66 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Phụ lục này tổng hợp lệnh chạy và API hệ thống từ tài liệu Markdown. Các lệnh cần được kiểm tra lại trong môi trường triển khai cuối trước khi nộp báo cáo.
+
+\section{Hướng dẫn chạy hệ thống}
+
+\begin{lstlisting}[language=bash,caption={Kiểm tra môi trường và weights}]
+source .venv/bin/activate
+python fspf_ada/tools/check_environment.py
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Đăng ký khuôn mặt và build database}]
+python fspf_ada/register_faces.py --recognizer fspf_finetune
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Chạy pipeline CLI}]
+python fspf_ada/main.py --recognizer fspf_finetune
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Chạy web dashboard all-in-one}]
+.venv/bin/python fspf_ada/webapp/app.py --recognizer fspf_finetune
+# Open http://localhost:8000
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Chạy phân tán Jetson edge -- PC control}]
+# On Jetson
+python3 -m fspf_ada.webapp.edge_service --recognizer fspf_finetune
+
+# On PC
+JETSON_HOST=<jetson_ip> .venv/bin/python fspf_ada/webapp/app.py --port 8080
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Chạy kiểm thử tự động}]
+.venv/bin/python -m pytest fspf_ada/tests
+\end{lstlisting}
+
+\section{API hệ thống}
+
+Auth cho API mạng dùng header \texttt{Authorization}: \texttt{Bearer <API\_TOKEN>} nếu biến môi trường \texttt{API\_TOKEN} được thiết lập. Khi không set token, cơ chế này được bỏ qua; đây chưa phải hệ thống phân quyền đầy đủ.
+
+\begin{longtable}{|L{1.7cm}|L{4.2cm}|L{7.1cm}|}
+\hline
+\textbf{Method} & \textbf{Endpoint} & \textbf{Chức năng} \\ \hline
+GET & \path{/} & Trang dashboard điểm danh. \\ \hline
+GET & \path{/persons} & Trang quản lý người. \\ \hline
+GET & \path{/tuning} & Trang tinh chỉnh ngưỡng và histogram. \\ \hline
+GET & \path{/api/status} & Trả trạng thái pipeline: live, fps, recognizer, camera, event counts. \\ \hline
+GET & \path{/api/events} & Trả danh sách sự kiện, hỗ trợ \texttt{limit} và \texttt{decision}. \\ \hline
+GET & \path{/api/persons} & Trả danh sách người, số embedding, số ảnh, chất lượng trung bình và trạng thái đăng ký. \\ \hline
+POST & \path{/api/persons/add} & Upload ảnh và tạo thư mục người. \\ \hline
+POST & \path{/api/rebuild} & Chạy \texttt{register\_faces.py} để build database. \\ \hline
+GET & \path{/api/config} & Đọc preset cấu hình đã lưu. \\ \hline
+POST & \path{/api/config} & Lưu preset threshold, match margin, det\_thresh theo camera. \\ \hline
+POST & \path{/api/config/apply} & Hot-reload cấu hình vào pipeline; trả 503 nếu pipeline chưa chạy. \\ \hline
+GET & \path{/api/distance_histogram} & Trả histogram distance theo decision. \\ \hline
+POST & \path{/api/ptz} & Điều khiển pan, tilt, zoom, focus. \\ \hline
+POST & \path{/api/pipeline/control} & Start/stop/restart pipeline ở client mode. \\ \hline
+GET & \path{/video_feed} & Stream MJPEG cho trình duyệt, hỗ trợ quality và scale. \\ \hline
+\end{longtable}
+
+\section{Ghi chú triển khai}
+
+Webapp có hai chế độ. Trong all-in-one mode, pipeline và UI chạy trên cùng máy. Trong client mode, biến \texttt{JETSON\_HOST} làm webapp trên PC chuyển các request cần dữ liệu sang Jetson qua \texttt{RemoteDataAccess}. Endpoint \path{/api/pipeline/control} không hỗ trợ ở all-in-one mode. Endpoint \path{/api/ptz} hỗ trợ các action như \texttt{up}, \texttt{down}, \texttt{left}, \texttt{right}, \texttt{zoom\_in}, \texttt{zoom\_out}, \texttt{focus\_near}, \texttt{focus\_far}, \texttt{focus\_auto} và \texttt{focus\_manual}.
+
+\end{document}

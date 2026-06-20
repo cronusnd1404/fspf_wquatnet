@@ -1,0 +1,71 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Phụ lục này bổ sung đặc tả use case chi tiết hơn cho các chức năng quan trọng nhưng không trình bày quá dài trong Chương 2.
+
+\section{Use case đăng ký khuôn mặt}
+
+\begin{longtable}{|L{3.2cm}|L{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Mô tả} \\ \hline
+Tên use case & Đăng ký khuôn mặt \\ \hline
+Tác nhân chính & Người vận hành/quản trị \\ \hline
+Tiền điều kiện & Có person\_id và ảnh tham chiếu của người cần đăng ký. \\ \hline
+Luồng chính & Người vận hành thêm person\_id, upload ảnh hoặc đặt ảnh vào thư mục \path{reference_faces}; hệ thống phát hiện khuôn mặt, kiểm tra chất lượng ảnh, trích embedding FSPF 512D và lưu vào \path{embeddings.npz}/\path{embeddings.json}. \\ \hline
+Luồng ngoại lệ & Ảnh mờ, ảnh không có mặt, có nhiều mặt, pose quá lớn, face size quá nhỏ hoặc model không sinh embedding. \\ \hline
+Hậu điều kiện & Người được thêm vào database và có thể tham gia nhận diện thời gian thực. \\ \hline
+\end{longtable}
+
+\section{Use case nhận diện thời gian thực}
+
+\begin{longtable}{|L{3.2cm}|L{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Mô tả} \\ \hline
+Tên use case & Nhận diện thời gian thực \\ \hline
+Tác nhân chính & Hệ thống; người vận hành giám sát \\ \hline
+Tiền điều kiện & Camera hoạt động, mô hình tải thành công và database embedding tồn tại. \\ \hline
+Luồng chính & Lấy frame, phát hiện mặt, gán track, ước lượng pose, lọc pre-decision, trích embedding, so khớp, ghi log và hiển thị overlay lên video. \\ \hline
+Luồng ngoại lệ & Camera mất kết nối, database rỗng, model lỗi, frame không có mặt hoặc pipeline chưa khởi động. \\ \hline
+Hậu điều kiện & Sự kiện mới được ghi vào CSV và dashboard cập nhật trạng thái. \\ \hline
+\end{longtable}
+
+\section{Use case tinh chỉnh ngưỡng nhận diện}
+
+\begin{longtable}{|L{3.2cm}|L{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Mô tả} \\ \hline
+Tên use case & Tinh chỉnh ngưỡng nhận diện \\ \hline
+Tác nhân chính & Người vận hành/quản trị \\ \hline
+Tiền điều kiện & Webapp đang chạy; nếu muốn apply live thì pipeline phải đang chạy. \\ \hline
+Luồng chính & Người vận hành nhập threshold, match margin, det\_thresh; hệ thống lưu preset theo camera; nếu gọi apply, pipeline hot-reload cấu hình. \\ \hline
+Luồng ngoại lệ & Tham số không hợp lệ, pipeline chưa chạy, preset lỗi hoặc quyền API không hợp lệ. \\ \hline
+Hậu điều kiện & Cấu hình được lưu và/hoặc áp dụng vào pipeline runtime. \\ \hline
+\end{longtable}
+
+\section{Use case điều khiển PTZ}
+
+\begin{longtable}{|L{3.2cm}|L{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Mô tả} \\ \hline
+Tên use case & Điều khiển PTZ \\ \hline
+Tác nhân chính & Người vận hành/quản trị \\ \hline
+Tiền điều kiện & Camera hỗ trợ PTZ, PTZ service sẵn sàng và cấu hình host hợp lệ. \\ \hline
+Luồng chính & Người vận hành chọn pan, tilt, zoom hoặc focus; webapp gửi \path{POST /api/ptz}; backend gọi PTZ controller và trả trạng thái. \\ \hline
+Luồng ngoại lệ & Camera không hỗ trợ PTZ, service không phản hồi, action sai hoặc thiếu cấu hình mạng. \\ \hline
+Hậu điều kiện & Góc nhìn camera được điều chỉnh hoặc hệ thống trả lỗi rõ ràng. \\ \hline
+\end{longtable}
+
+\section{Use case triển khai Edge--Control}
+
+\begin{longtable}{|L{3.2cm}|L{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Mô tả} \\ \hline
+Tên use case & Triển khai phân tán Edge--Control \\ \hline
+Tác nhân chính & Người vận hành/quản trị \\ \hline
+Tiền điều kiện & Jetson và PC cùng mạng; Jetson chạy \path{edge_service}; PC cấu hình \path{JETSON_HOST}; \path{API_TOKEN} được cấu hình nếu cần. \\ \hline
+Luồng chính & Jetson xử lý camera/pipeline; PC mở dashboard; PC gọi REST API tới Jetson; MJPEG stream được hiển thị trên trình duyệt PC. \\ \hline
+Luồng ngoại lệ & Jetson offline, camera lỗi, token sai, mạng chập chờn hoặc endpoint không hỗ trợ ở chế độ hiện tại. \\ \hline
+Hậu điều kiện & Người vận hành giám sát và điều khiển hệ thống từ PC trong khi AI chạy trên Jetson. \\ \hline
+\end{longtable}
+
+\end{document}

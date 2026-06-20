@@ -1,0 +1,41 @@
+# Virtual environment
+.venv/
+venv/
+ENV/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ipynb_checkpoints/
+
+# User exclusions
+backup/
+AdaFace/
+AdaDistill/
+
+# IDE settings
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# Agent workspace
+.agents/
+
+# Logs and databases
+*.log
+*.sqlite3
+fspf_ada/data/database/
+fspf_ada/data/reference_faces/
+fspf_ada/output_record.mp4
+
+# Large weights and model files
+fspf_ada/weights/
+feature-space-pose-frontalization/models/
+fspf_ada/record_files/

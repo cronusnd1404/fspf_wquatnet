@@ -1,0 +1,16 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+\begin{center}
+    \Large{\textbf{TÓM TẮT NỘI DUNG ĐỒ ÁN}}\\
+\end{center}
+\vspace{1cm}
+
+Đồ án xây dựng hệ thống điểm danh bằng nhận diện khuôn mặt trong bối cảnh camera được đặt cao, đối tượng ở xa và khuôn mặt thường không nhìn trực diện vào camera. Trong các điều kiện này, ảnh khuôn mặt bị ảnh hưởng bởi yaw, pitch, roll, kích thước nhỏ, ánh sáng thay đổi và che khuất cục bộ; vì vậy embedding nhận diện dễ suy giảm chất lượng, đặc biệt trên các tập dữ liệu hoặc tình huống có tư thế đầu lớn. Hướng tiếp cận của đồ án là kết hợp phát hiện khuôn mặt bằng SCRFD, ước lượng tư thế đầu bằng WQuatNet, khử ảnh hưởng tư thế trong không gian đặc trưng bằng Feature-Space Pose Frontalization (FSPF), sau đó so khớp embedding bằng cosine distance và margin top1/top2. Bên cạnh phần nhận diện, hệ thống còn cung cấp web dashboard Flask để xem video trực tiếp, quản lý người đăng ký, tinh chỉnh ngưỡng, điều khiển PTZ và ghi log sự kiện điểm danh ra CSV. Kiến trúc triển khai hỗ trợ cả chế độ all-in-one và chế độ phân tán Jetson edge -- PC control qua REST/MJPEG. Các thực nghiệm đánh giá cho thấy FSPF duy trì độ chính xác cao tương đương với các mô hình mạnh hiện nay trên các bộ dữ liệu chuẩn và có lợi thế vượt trội ở nhóm góc cực trị. Hệ thống hiện đã có bộ kiểm thử tự động 51 test phục vụ việc kiểm thử pipeline; các số liệu đo đạc chi tiết trên camera thật và ngưỡng vận hành tối ưu vẫn cần được bổ sung trong giai đoạn phát triển tiếp theo.
+
+\begin{flushright}
+Sinh viên thực hiện\\
+\begin{tabular}{@{}c@{}}
+\textit{(Ký và ghi rõ họ tên)}
+\end{tabular}
+\end{flushright}
+\end{document}

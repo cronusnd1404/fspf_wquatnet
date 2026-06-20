@@ -1,0 +1,78 @@
+pre_train_model:
+  backbone:
+    type: resnet
+    depth: 50
+    dropout_ratio: 0.4
+    network_mode: ir
+    feature_dim: 512
+    out_h: 7
+    out_w: 7
+  frontalization:
+    pose_input_feature_dim: 2048
+    feature_dim: 512
+  head:
+    type: arcface
+    feature_dim: 512
+    class_num: 93431
+    margin_arc: 0.35
+    margin_am: 0.0
+    scale: 32
+
+fine_tune_frontalization_module:
+  backbone:
+    type: resnet
+    depth: 50
+    dropout_ratio: 0.4
+    network_mode: ir
+    feature_dim: 512
+    out_h: 7
+    out_w: 7
+  frontalization:
+    pose_input_feature_dim: 2048
+    feature_dim: 512
+  head:
+    type: arcface
+    feature_dim: 512
+    class_num: 93431
+    margin_arc: 0.35
+    margin_am: 0.0
+    scale: 32
+  load:
+    path: ./models/out_dir_pre_train/Epoch_17.pt
+    freeze_backbone: True
+  save:
+    backbone_from_origin: True
+
+test_model:
+  backbone:
+    type: resnet
+    depth: 50
+    dropout_ratio: 0.4
+    network_mode: ir
+    feature_dim: 512
+    out_h: 7
+    out_w: 7
+  frontalization:
+    pose_input_feature_dim: 2048
+    feature_dim: 512
+
+frontal_features_extractor:
+  backbone:
+    type: resnet
+    depth: 50
+    dropout_ratio: 0.4
+    network_mode: ir
+    feature_dim: 512
+    out_h: 7
+    out_w: 7
+  frontalization:
+    pose_input_feature_dim: 2048
+    feature_dim: 512
+  load:
+    path: ./models/out_dir_pre_train/Epoch_17.pt
+    freeze_backbone: True
+    freeze_frontalization: True
+
+pose_estimation:
+  load:
+    path: ./models/hopenet_robust_alpha1.pkl

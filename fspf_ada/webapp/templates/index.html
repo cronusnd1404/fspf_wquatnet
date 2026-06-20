@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Recognition Control Dashboard</title>
+    <!-- Modern Premium Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- ChartJS for visual analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-base: #0a0c10;
+            --bg-card: rgba(22, 28, 36, 0.7);
+            --border-glow: rgba(0, 168, 255, 0.15);
+            --primary: #00a8ff;
+            --primary-hover: #00c0ff;
+            --success: #00e676;
+            --warning: #ffea00;
+            --danger: #ff1744;
+            --text-main: #f5f6fa;
+            --text-sub: #8f9cae;
+            --glass-blur: blur(12px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            background-image: radial-gradient(circle at 10% 20%, rgba(0, 168, 255, 0.05) 0%, transparent 40%),
+                              radial-gradient(circle at 90% 80%, rgba(0, 230, 118, 0.03) 0%, transparent 40%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: rgba(10, 12, 16, 0.8);
+            backdrop-filter: var(--glass-blur);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: linear-gradient(90deg, var(--primary), var(--success));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .system-badges {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .badge-live {
+            background: rgba(0, 230, 118, 0.1);
+            border-color: rgba(0, 230, 118, 0.2);
+            color: var(--success);
+        }
+
+        .badge-client {
+            background: rgba(0, 168, 255, 0.1);
+            border-color: rgba(0, 168, 255, 0.2);
+            color: var(--primary);
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 25px;
+            padding: 25px;
+            flex-grow: 1;
+            max-width: 1800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .dashboard-content {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: rgba(0, 168, 255, 0.3);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 10px;
+        }
+
+        .viewport-section {
+            display: grid;
+            grid-template-columns: 1fr 220px;
+            gap: 20px;
+        }
+
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .video-stream {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-overlay-hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--success);
+        }
+
+        .pipeline-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-danger {
+            background: rgba(255, 23, 68, 0.15);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* PTZ Control Panel Styles */
+        .ptz-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            width: 140px;
+            margin: 0 auto;
+        }
+
+        .ptz-btn {
+            width: 100%;
+            padding: 0;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .ptz-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+            transform: scale(1.05);
+        }
+
+        .ptz-btn:active {
+            transform: scale(0.95);
+        }
+
+        .ptz-extra-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* Telemetry Cards Grid */
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .telemetry-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .telemetry-val {
+            font-size: 26px;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+
+        .telemetry-val.success { color: var(--success); }
+        .telemetry-val.warning { color: var(--warning); }
+        .telemetry-val.danger { color: var(--danger); }
+        .telemetry-val.primary { color: var(--primary); }
+
+        .telemetry-lbl {
+            font-size: 12px;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-y: auto;
+            max-height: 350px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-sub);
+            font-weight: 500;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            backdrop-filter: blur(5px);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            color: var(--text-main);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-sub);
+            margin-bottom: 6px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        /* Responsive Layout */
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            .viewport-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo-section">
+            <h1><span>⚡</span> FSPF Face Recognition</h1>
+        </div>
+        <div class="system-badges">
+            <div id="mode-badge" class="badge badge-client">Local Mode</div>
+            <div id="pipeline-status" class="badge">Pipeline Offline</div>
+            <div id="fps-badge" class="badge">0.0 FPS</div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Main Panel -->
+        <div class="dashboard-content">
+            <!-- Viewport & PTZ controls -->
+            <div class="viewport-section">
+                <div class="card">
+                    <div class="card-title">
+                        <span>Live Viewport</span>
+                        <span id="camera-label" style="font-size:12px; color:var(--text-sub);">Default Stream</span>
+                    </div>
+                    <div class="video-container">
+                        <img src="/video_feed" class="video-stream" alt="Live stream is offline or loading...">
+                        <div class="video-overlay-hud" id="hud-status">Inference Active</div>
+                    </div>
+                    <div class="pipeline-controls">
+                        <button class="btn-primary" onclick="controlPipeline('start')">▶ Start Pipeline</button>
+                        <button class="btn-danger" onclick="controlPipeline('stop')">⏹ Stop Pipeline</button>
+                        <button class="btn-secondary" onclick="controlPipeline('restart')">🔄 Restart</button>
+                    </div>
+                </div>
+
+                <!-- PTZ Control Board -->
+                <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div class="card-title">PTZ Control</div>
+                    <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                        <div class="ptz-grid">
+                            <div></div>
+                            <button class="ptz-btn" onclick="sendPtz('up')">▲</button>
+                            <div></div>
+                            
+                            <button class="ptz-btn" onclick="sendPtz('left')">◀</button>
+                            <button class="ptz-btn" onclick="sendPtz('stop')" style="font-size:12px; font-weight:bold;">STOP</button>
+                            <button class="ptz-btn" onclick="sendPtz('right')">▶</button>
+                            
+                            <div></div>
+                            <button class="ptz-btn" onclick="sendPtz('down')">▼</button>
+                            <div></div>
+                        </div>
+                    </div>
+                    <div class="ptz-extra-controls">
+                        <div class="form-row" style="gap:5px;">
+                            <button class="btn-secondary" style="flex-grow:1;" onclick="sendPtz('in')">🔍 Zoom +</button>
+                            <button class="btn-secondary" style="flex-grow:1;" onclick="sendPtz('out')">🔍 Zoom -</button>
+                        </div>
+                        <div class="form-row" style="gap:5px;">
+                            <button class="btn-secondary" style="flex-grow:1;" onclick="sendPtz('near')">🎯 Focus Near</button>
+                            <button class="btn-secondary" style="flex-grow:1;" onclick="sendPtz('far')">🎯 Focus Far</button>
+                        </div>
+                        <div class="form-row" style="gap:5px;">
+                            <button class="btn-secondary" style="flex-grow:1;" onclick="sendPtz('auto')">Auto Focus</button>
+                            <button class="btn-secondary" style="flex-grow:1;" onclick="sendPtz('manual')">Manual Focus</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="telemetry-grid">
+                <div class="telemetry-item">
+                    <div class="telemetry-lbl">Recognized</div>
+                    <div class="telemetry-val success" id="val-rec">0</div>
+                </div>
+                <div class="telemetry-item">
+                    <div class="telemetry-lbl">Unknown</div>
+                    <div class="telemetry-val danger" id="val-unk">0</div>
+                </div>
+                <div class="telemetry-item">
+                    <div class="telemetry-lbl">Pose Rejected</div>
+                    <div class="telemetry-val warning" id="val-pose">0</div>
+                </div>
+                <div class="telemetry-item">
+                    <div class="telemetry-lbl">Size Rejected</div>
+                    <div class="telemetry-val primary" id="val-size">0</div>
+                </div>
+            </div>
+
+            <!-- Real-time Event Log Table -->
+            <div class="card">
+                <div class="card-title">Real-time Attendance Stream</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Camera</th>
+                                <th>Person ID</th>
+                                <th>Decision</th>
+                                <th>Distance</th>
+                                <th>Yaw/Pitch/Roll</th>
+                            </tr>
+                        </thead>
+                        <tbody id="log-body">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-sub);">Waiting for events...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar / Settings Control Panel -->
+        <div class="sidebar">
+            <!-- Tuning Panel -->
+            <div class="card">
+                <div class="card-title">Pipeline Settings</div>
+                <form id="settings-form" onsubmit="applySettings(event)">
+                    <div class="form-group">
+                        <label for="match_threshold">Similarity Match Threshold</label>
+                        <input type="number" id="match_threshold" step="0.01" min="0" max="1" value="0.70">
+                    </div>
+                    <div class="form-group">
+                        <label for="match_margin">Decision Separation Margin</label>
+                        <input type="number" id="match_margin" step="0.01" min="0" max="0.5" value="0.08">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="det_thresh">Det Threshold</label>
+                            <input type="number" id="det_thresh" step="0.05" min="0.1" max="0.9" value="0.35">
+                        </div>
+                        <div class="form-group">
+                            <label for="event_log_cooldown">Cooldown (s)</label>
+                            <input type="number" id="event_log_cooldown" step="1" min="1" value="10">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="min_rec_face_size">Min Rec Size (px)</label>
+                        <input type="number" id="min_rec_face_size" step="8" min="24" value="48">
+                    </div>
+                    <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">Apply Settings</button>
+                </form>
+            </div>
+
+            <!-- Enrollment Panel -->
+            <div class="card">
+                <div class="card-title">Register New Face</div>
+                <form id="enroll-form" onsubmit="enrollUser(event)">
+                    <div class="form-group">
+                        <label for="enroll_person_id">Person ID / Name</label>
+                        <input type="text" id="enroll_person_id" required placeholder="eg. dat_bui">
+                    </div>
+                    <div class="form-group">
+                        <label for="enroll_image">Reference Face Photo</label>
+                        <input type="file" id="enroll_image" accept="image/*" required>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">Register Face</button>
+                </form>
+                <button class="btn-secondary" style="width: 100%; margin-top: 15px;" onclick="rebuildDatabase()">🛠 Rebuild Database</button>
+            </div>
+
+            <!-- Registered Persons List -->
+            <div class="card" style="flex-grow: 1;">
+                <div class="card-title">Enrolled Persons</div>
+                <div class="table-container" style="max-height: 250px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Person ID</th>
+                                <th>Samples</th>
+                            </tr>
+                        </thead>
+                        <tbody id="persons-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const clientMode = {{ 'true' if client_mode else 'false' }};
+        const jetsonHost = "{{ jetson_host or '' }}";
+
+        // Poll pipeline status
+        function updateStatus() {
+            fetch('/api/status')
+                .then(res => res.json())
+                .then(data => {
+                    // Header badges
+                    const statusBadge = document.getElementById('pipeline-status');
+                    statusBadge.innerText = data.live ? 'Pipeline Active' : 'Pipeline Offline';
+                    statusBadge.className = 'badge ' + (data.live ? 'badge-live' : 'badge-danger');
+
+                    document.getElementById('fps-badge').innerText = data.fps.toFixed(1) + ' FPS';
+                    document.getElementById('camera-label').innerText = data.camera || 'Offline';
+
+                    // Telemetry count cards
+                    if(data.event_counts) {
+                        document.getElementById('val-rec').innerText = data.event_counts.recognized || 0;
+                        document.getElementById('val-unk').innerText = data.event_counts.unknown || 0;
+                        document.getElementById('val-pose').innerText = data.event_counts.pose_rejected || 0;
+                        document.getElementById('val-size').innerText = data.event_counts.too_small || 0;
+                    }
+
+                    // Update viewport overlay status
+                    const hud = document.getElementById('hud-status');
+                    if(data.live) {
+                        hud.innerText = `Inference Active | ${data.recognizer}`;
+                        hud.style.color = 'var(--success)';
+                    } else {
+                        hud.innerText = `Idle | Stopped`;
+                        hud.style.color = 'var(--danger)';
+                    }
+                })
+                .catch(err => console.error("Status polling failed:", err));
+        }
+
+        // Fetch attendance logs
+        function updateEvents() {
+            fetch('/api/events?limit=25')
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById('log-body');
+                    if(data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-sub);">No events recorded yet.</td></tr>';
+                        return;
+                    }
+
+                    tbody.innerHTML = data.map(ev => {
+                        let decStyle = '';
+                        if(ev.decision === 'recognized') decStyle = 'color: var(--success); font-weight:600;';
+                        else if(ev.decision === 'unknown') decStyle = 'color: var(--danger);';
+                        else decStyle = 'color: var(--warning);';
+
+                        const dist = ev.distance ? parseFloat(ev.distance).toFixed(3) : '-';
+                        const ypr = `${parseFloat(ev.yaw).toFixed(1)}°/${parseFloat(ev.pitch).toFixed(1)}°/${parseFloat(ev.roll).toFixed(1)}°`;
+                        
+                        // Parse timestamp to human-friendly local format
+                        let dateText = ev.timestamp;
+                        try {
+                            const date = new Date(ev.timestamp);
+                            dateText = date.toLocaleTimeString();
+                        } catch(e) {}
+
+                        return `
+                            <tr>
+                                <td>${dateText}</td>
+                                <td>${ev.camera_id}</td>
+                                <td><strong>${ev.person_id}</strong></td>
+                                <td style="${decStyle}">${ev.decision.toUpperCase()}</td>
+                                <td>${dist}</td>
+                                <td>${ypr}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                })
+                .catch(err => console.error("Event fetch failed:", err));
+        }
+
+        // Fetch enrolled people list
+        function updatePersons() {
+            fetch('/api/persons')
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById('persons-body');
+                    if(data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: var(--text-sub);">No people registered</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = data.map(p => `
+                        <tr>
+                            <td><strong>${p.person_id}</strong></td>
+                            <td>${p.num_samples} samples</td>
+                        </tr>
+                    `).join('');
+                })
+                .catch(err => console.error("Persons fetch failed:", err));
+        }
+
+        // Controls: start/stop/restart
+        function controlPipeline(cmd) {
+            fetch('/api/pipeline/control', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command: cmd })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(`Pipeline command '${cmd}' executed: ${data.status}`);
+                updateStatus();
+            })
+            .catch(err => alert(`Pipeline control failed: ${err}`));
+        }
+
+        // Apply settings
+        function applySettings(e) {
+            e.preventDefault();
+            const config = {
+                threshold: document.getElementById('match_threshold').value,
+                match_margin: document.getElementById('match_margin').value,
+                det_thresh: document.getElementById('det_thresh').value,
+                event_log_cooldown: document.getElementById('event_log_cooldown').value,
+                min_rec_face_size: document.getElementById('min_rec_face_size').value,
+            };
+
+            fetch('/api/config/apply', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(config)
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert("Settings applied successfully!");
+                updateStatus();
+            })
+            .catch(err => alert(`Failed to apply settings: ${err}`));
+        }
+
+        // Enroll User
+        function enrollUser(e) {
+            e.preventDefault();
+            const pid = document.getElementById('enroll_person_id').value;
+            const fileInput = document.getElementById('enroll_image');
+            
+            const formData = new FormData();
+            formData.append('person_id', pid);
+            formData.append('image', fileInput.files[0]);
+
+            fetch('/api/persons/add', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(`Face registered successfully! Embedded in background.`);
+                document.getElementById('enroll-form').reset();
+                updatePersons();
+            })
+            .catch(err => alert(`Enrollment failed: ${err}`));
+        }
+
+        // Rebuild database
+        function rebuildDatabase() {
+            if(!confirm("Rebuild all registered face embeddings? This might take a few seconds.")) return;
+            fetch('/api/rebuild', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => alert("Rebuilding database task started on edge!"))
+                .catch(err => alert(`Rebuild failed: ${err}`));
+        }
+
+        // PTZ controls
+        function sendPtz(action) {
+            fetch('/api/ptz', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: action, speed: 3, duration: 0.5 })
+            })
+            .then(res => res.json())
+            .then(data => console.log(`PTZ action '${action}' response:`, data.status))
+            .catch(err => console.error("PTZ command failed:", err));
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            const badge = document.getElementById('mode-badge');
+            if(clientMode) {
+                badge.innerText = `Distributed (Jetson: ${jetsonHost})`;
+                badge.className = 'badge badge-client';
+            } else {
+                badge.innerText = 'Local All-in-One';
+                badge.className = 'badge badge-secondary';
+            }
+
+            // Periodic updates
+            updateStatus();
+            updateEvents();
+            updatePersons();
+
+            setInterval(updateStatus, 2000);
+            setInterval(updateEvents, 3000);
+            setInterval(updatePersons, 10000);
+        });
+    </script>
+</body>
+</html>

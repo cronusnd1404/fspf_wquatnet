@@ -1,0 +1,29 @@
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {1.1}{\ignorespaces Phạm vi thực hiện của đề tài}}{2}{table.caption.4}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces So sánh các hướng tiếp cận điểm danh}}{4}{table.caption.5}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces Tổng quan chức năng hệ thống}}{5}{table.caption.6}%
+\contentsline {table}{\numberline {2.3}{\ignorespaces Yêu cầu phi chức năng}}{10}{table.caption.10}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Vai trò của các công nghệ trong pipeline nhận diện}}{12}{table.caption.11}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces So sánh MAE (độ) của các phương pháp ước lượng tư thế đầu trên CMU dải góc hẹp}}{12}{table.caption.12}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces So sánh MAE (độ) giữa HopeNet và WQuatNet trên tập AFLW2000 và BIWI}}{13}{table.caption.13}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Công nghệ triển khai chính}}{16}{table.caption.14}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Ánh xạ tầng kiến trúc với module hệ thống}}{17}{table.caption.15}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Các màn hình giao diện chính}}{19}{table.caption.17}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Schema logic của dữ liệu hệ thống}}{21}{table.caption.20}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Thư viện và công cụ sử dụng}}{23}{table.caption.22}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Kết quả hiện thực theo module}}{23}{table.caption.23}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Test case hệ thống đề xuất}}{24}{table.caption.24}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces Benchmark FSPF so với InsightFace buffalo\_l}}{24}{table.caption.25}%
+\contentsline {table}{\numberline {4.8}{\ignorespaces Độ chính xác theo phân vùng góc giữa buffalo\_l và FSPF}}{25}{table.caption.26}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Tóm tắt đóng góp nổi bật của đồ án}}{29}{table.caption.28}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Đối chiếu mục tiêu và kết quả đạt được}}{30}{table.caption.29}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Hướng phát triển theo mức ưu tiên}}{31}{table.caption.30}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsfinish 
+\contentsfinish 

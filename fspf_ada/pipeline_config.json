@@ -1,0 +1,36 @@
+{
+  "detector": {
+    "name": "insightface_buffalo_l_scrfd",
+    "root": "fspf_ada/weights",
+    "det_size": [1280, 1280],
+    "det_thresh": 0.35
+  },
+  "runtime": {
+    "threshold": 0.70,
+    "match_margin": 0.08,
+    "detect_every_n_frames": 2,
+    "pose_min_face_size": 96,
+    "min_rec_face_size": 48,
+    "identity_cache_frames": 8,
+    "track_iou_threshold": 0.35,
+    "max_track_age": 20
+  },
+  "pose_estimator": {
+    "name": "WQuatNet",
+    "weight_path": "fspf_ada/weights/wquatnet/CMU_WQuatNet.pth",
+    "default_pose_every_n_frames": 3
+  },
+  "recognizers": {
+    "default": "fspf_finetune",
+    "fspf_finetune": {
+      "architecture": "fspf_finetune",
+      "weight_path": "../feature-space-pose-frontalization/models/fine-tuning.pt",
+      "hopenet_path": "../feature-space-pose-frontalization/models/hopenet_robust_alpha1.pkl",
+      "note": "Experimental FSPF recognizer using feature-space pose frontalization. Build database with the same recognizer before runtime."
+    }
+  },
+  "database": {
+    "reference_faces_dir": "fspf_ada/data/reference_faces",
+    "embeddings_path": "fspf_ada/data/database/embeddings.npy"
+  }
+}

@@ -1,0 +1,581 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated as
+% required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+\datalist[entry]{none/global//global/global/global}
+  \entry{deng2019arcface}{inproceedings}{}{}
+    \name{author}{4}{}{%
+      {{hash=DJ}{%
+         family={Deng},
+         familyi={D\bibinitperiod},
+         given={Jiankang},
+         giveni={J\bibinitperiod},
+      }}%
+      {{hash=GJ}{%
+         family={Guo},
+         familyi={G\bibinitperiod},
+         given={Jia},
+         giveni={J\bibinitperiod},
+      }}%
+      {{hash=XN}{%
+         family={Xue},
+         familyi={X\bibinitperiod},
+         given={Niannan},
+         giveni={N\bibinitperiod},
+      }}%
+      {{hash=ZS}{%
+         family={Zafeiriou},
+         familyi={Z\bibinitperiod},
+         given={Stefanos},
+         giveni={S\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{DJ+1}
+    \strng{fullhash}{DJGJXNZS1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{booktitle}{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition}
+    \field{title}{ArcFace: Additive Angular Margin Loss for Deep Face
+  Recognition}
+    \field{year}{2019}
+  \endentry
+
+  \entry{kim2022adaface}{inproceedings}{}{}
+    \name{author}{3}{}{%
+      {{hash=KM}{%
+         family={Kim},
+         familyi={K\bibinitperiod},
+         given={Minchul},
+         giveni={M\bibinitperiod},
+      }}%
+      {{hash=JAK}{%
+         family={Jain},
+         familyi={J\bibinitperiod},
+         given={Anil\bibnamedelima K.},
+         giveni={A\bibinitperiod\bibinitdelim K\bibinitperiod},
+      }}%
+      {{hash=LX}{%
+         family={Liu},
+         familyi={L\bibinitperiod},
+         given={Xiaoming},
+         giveni={X\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{KM+1}
+    \strng{fullhash}{KMJAKLX1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{booktitle}{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition}
+    \field{title}{AdaFace: Quality Adaptive Margin for Face Recognition}
+    \field{year}{2022}
+  \endentry
+
+  \entry{insightface_scrfd}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=I}{%
+         family={{InsightFace Contributors}},
+         familyi={I\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{I1}
+    \strng{fullhash}{I1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{note}{Project documentation and model release}
+    \field{title}{SCRFD: Sample and Computation Redistribution for Efficient
+  Face Detection}
+  \endentry
+
+  \entry{sengupta2016frontal}{inproceedings}{}{}
+    \name{author}{6}{}{%
+      {{hash=SS}{%
+         family={Sengupta},
+         familyi={S\bibinitperiod},
+         given={Soumyadip},
+         giveni={S\bibinitperiod},
+      }}%
+      {{hash=CJC}{%
+         family={Chen},
+         familyi={C\bibinitperiod},
+         given={Jun-Cheng},
+         giveni={J\bibinithyphendelim C\bibinitperiod},
+      }}%
+      {{hash=CC}{%
+         family={Castillo},
+         familyi={C\bibinitperiod},
+         given={Carlos},
+         giveni={C\bibinitperiod},
+      }}%
+      {{hash=PVM}{%
+         family={Patel},
+         familyi={P\bibinitperiod},
+         given={Vishal\bibnamedelima M.},
+         giveni={V\bibinitperiod\bibinitdelim M\bibinitperiod},
+      }}%
+      {{hash=CR}{%
+         family={Chellappa},
+         familyi={C\bibinitperiod},
+         given={Rama},
+         giveni={R\bibinitperiod},
+      }}%
+      {{hash=JDW}{%
+         family={Jacobs},
+         familyi={J\bibinitperiod},
+         given={David\bibnamedelima W.},
+         giveni={D\bibinitperiod\bibinitdelim W\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{SS+1}
+    \strng{fullhash}{SSCJCCCPVMCRJDW1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{booktitle}{IEEE Winter Conference on Applications of Computer Vision
+  (WACV)}
+    \field{title}{Frontal to Profile Face Verification in the Wild}
+    \field{year}{2016}
+  \endentry
+
+  \entry{zheng2018cross}{report}{}{}
+    \name{author}{2}{}{%
+      {{hash=ZT}{%
+         family={Zheng},
+         familyi={Z\bibinitperiod},
+         given={Tianyue},
+         giveni={T\bibinitperiod},
+      }}%
+      {{hash=DW}{%
+         family={Deng},
+         familyi={D\bibinitperiod},
+         given={Weihong},
+         giveni={W\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{ZTDW1}
+    \strng{fullhash}{ZTDW1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{Cross-Pose LFW: A Database for Studying Cross-Pose Face
+  Recognition in Unconstrained Environments}
+    \list{institution}{2}{%
+      {Beijing University of Posts}%
+      {Telecommunications}%
+    }
+    \field{type}{techreport}
+    \field{year}{2018}
+  \endentry
+
+  \entry{algabri2025wquatnet}{article}{}{}
+    \name{author}{5}{}{%
+      {{hash=AR}{%
+         family={Algabri},
+         familyi={A\bibinitperiod},
+         given={Redhwan},
+         giveni={R\bibinitperiod},
+      }}%
+      {{hash=SH}{%
+         family={Shin},
+         familyi={S\bibinitperiod},
+         given={Hyunsoo},
+         giveni={H\bibinitperiod},
+      }}%
+      {{hash=AA}{%
+         family={Abdu},
+         familyi={A\bibinitperiod},
+         given={Ahmed},
+         giveni={A\bibinitperiod},
+      }}%
+      {{hash=BJH}{%
+         family={Bae},
+         familyi={B\bibinitperiod},
+         given={Ji-Hun},
+         giveni={J\bibinithyphendelim H\bibinitperiod},
+      }}%
+      {{hash=LS}{%
+         family={Lee},
+         familyi={L\bibinitperiod},
+         given={Sungon},
+         giveni={S\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {Springer}%
+    }
+    \strng{namehash}{AR+1}
+    \strng{fullhash}{ARSHAABJHLS1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{number}{3}
+    \field{pages}{24}
+    \field{title}{WQuatNet: Wide range quaternion-based head pose estimation}
+    \field{volume}{37}
+    \field{journaltitle}{Journal of King Saud University - Computer and
+  Information Sciences}
+    \field{year}{2025}
+  \endentry
+
+  \entry{ruiz2018fine}{inproceedings}{}{}
+    \name{author}{3}{}{%
+      {{hash=RN}{%
+         family={Ruiz},
+         familyi={R\bibinitperiod},
+         given={Nataniel},
+         giveni={N\bibinitperiod},
+      }}%
+      {{hash=CE}{%
+         family={Chong},
+         familyi={C\bibinitperiod},
+         given={Eunji},
+         giveni={E\bibinitperiod},
+      }}%
+      {{hash=RJM}{%
+         family={Rehg},
+         familyi={R\bibinitperiod},
+         given={James\bibnamedelima M.},
+         giveni={J\bibinitperiod\bibinitdelim M\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{RN+1}
+    \strng{fullhash}{RNCERJM1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{booktitle}{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition Workshops (CVPRW)}
+    \field{pages}{2074\bibrangedash 2081}
+    \field{title}{Fine-Grained Head Pose Estimation Without Keypoints}
+    \field{year}{2018}
+  \endentry
+
+  \entry{stanishev2025pose}{inproceedings}{}{}
+    \name{author}{3}{}{%
+      {{hash=SN}{%
+         family={Stanishev},
+         familyi={S\bibinitperiod},
+         given={Nikolay},
+         giveni={N\bibinitperiod},
+      }}%
+      {{hash=LY}{%
+         family={Lu},
+         familyi={L\bibinitperiod},
+         given={Yuhang},
+         giveni={Y\bibinitperiod},
+      }}%
+      {{hash=ET}{%
+         family={Ebrahimi},
+         familyi={E\bibinitperiod},
+         given={Touradj},
+         giveni={T\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{SN+1}
+    \strng{fullhash}{SNLYET1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{booktitle}{2025 IEEE International Conference on Image Processing
+  (ICIP)}
+    \field{pages}{588\bibrangedash 593}
+    \field{title}{Pose-Invariant Face Recognition via Feature-Space Pose
+  Frontalization}
+    \field{year}{2025}
+  \endentry
+
+  \entry{huang2008labeled}{inproceedings}{}{}
+    \name{author}{4}{}{%
+      {{hash=HGB}{%
+         family={Huang},
+         familyi={H\bibinitperiod},
+         given={Gary\bibnamedelima B.},
+         giveni={G\bibinitperiod\bibinitdelim B\bibinitperiod},
+      }}%
+      {{hash=MM}{%
+         family={Mattar},
+         familyi={M\bibinitperiod},
+         given={Marwan},
+         giveni={M\bibinitperiod},
+      }}%
+      {{hash=BT}{%
+         family={Berg},
+         familyi={B\bibinitperiod},
+         given={Tamara},
+         giveni={T\bibinitperiod},
+      }}%
+      {{hash=LME}{%
+         family={Learned-Miller},
+         familyi={L\bibinithyphendelim M\bibinitperiod},
+         given={Erik},
+         giveni={E\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{HGB+1}
+    \strng{fullhash}{HGBMMBTLME1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{booktitle}{Workshop on Faces in 'Real-Life' Images: Detection,
+  Alignment, and Recognition}
+    \field{title}{Labeled Faces in the Wild: A Database for Studying Face
+  Recognition in Unconstrained Environments}
+    \field{year}{2008}
+  \endentry
+
+  \entry{zheng2017cross}{report}{}{}
+    \name{author}{2}{}{%
+      {{hash=ZT}{%
+         family={Zheng},
+         familyi={Z\bibinitperiod},
+         given={Tianyue},
+         giveni={T\bibinitperiod},
+      }}%
+      {{hash=DW}{%
+         family={Deng},
+         familyi={D\bibinitperiod},
+         given={Weihong},
+         giveni={W\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{ZTDW1}
+    \strng{fullhash}{ZTDW1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{Cross-Age LFW: A Database for Studying Cross-Age Face
+  Recognition in Unconstrained Environments}
+    \list{institution}{2}{%
+      {Beijing University of Posts}%
+      {Telecommunications}%
+    }
+    \field{type}{techreport}
+    \field{year}{2017}
+  \endentry
+
+  \entry{hinton2015distilling}{article}{}{}
+    \name{author}{3}{}{%
+      {{hash=HG}{%
+         family={Hinton},
+         familyi={H\bibinitperiod},
+         given={Geoffrey},
+         giveni={G\bibinitperiod},
+      }}%
+      {{hash=VO}{%
+         family={Vinyals},
+         familyi={V\bibinitperiod},
+         given={Oriol},
+         giveni={O\bibinitperiod},
+      }}%
+      {{hash=DJ}{%
+         family={Dean},
+         familyi={D\bibinitperiod},
+         given={Jeff},
+         giveni={J\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{HG+1}
+    \strng{fullhash}{HGVODJ1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{Distilling the Knowledge in a Neural Network}
+    \field{journaltitle}{arXiv preprint arXiv:1503.02531}
+    \field{year}{2015}
+  \endentry
+
+  \entry{pytorch}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=P}{%
+         family={{PyTorch Contributors}},
+         familyi={P\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{P2}
+    \strng{fullhash}{P2}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{note}{Official documentation}
+    \field{title}{PyTorch Documentation}
+  \endentry
+
+  \entry{onnxruntime}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=M}{%
+         family={{Microsoft}},
+         familyi={M\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{M1}
+    \strng{fullhash}{M1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{note}{Official documentation}
+    \field{title}{ONNX Runtime Documentation}
+  \endentry
+
+  \entry{flask}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=P}{%
+         family={{Pallets Projects}},
+         familyi={P\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{P1}
+    \strng{fullhash}{P1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{note}{Official documentation}
+    \field{title}{Flask Documentation}
+  \endentry
+
+  \entry{opencv}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=O}{%
+         family={{OpenCV Team}},
+         familyi={O\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{O1}
+    \strng{fullhash}{O1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{note}{Official documentation}
+    \field{title}{OpenCV Documentation}
+  \endentry
+
+  \entry{fspf_repository}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=F}{%
+         family={{Feature-Space Pose Frontalization Contributors}},
+         familyi={F\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{F1}
+    \strng{fullhash}{F1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{note}{Official repository material}
+    \field{title}{Feature-Space Pose Frontalization Repository and Benchmark
+  Logs}
+  \endentry
+
+  \entry{wquatnet_repository}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=W}{%
+         family={{WQuatNet Contributors}},
+         familyi={W\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{W1}
+    \strng{fullhash}{W1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{note}{Official repository material}
+    \field{title}{WQuatNet Head Pose Estimation Model and README}
+  \endentry
+
+  \entry{joo2015panoptic}{inproceedings}{}{}
+    \name{author}{7}{}{%
+      {{hash=JH}{%
+         family={Joo},
+         familyi={J\bibinitperiod},
+         given={Hanbyul},
+         giveni={H\bibinitperiod},
+      }}%
+      {{hash=LH}{%
+         family={Liu},
+         familyi={L\bibinitperiod},
+         given={Hao},
+         giveni={H\bibinitperiod},
+      }}%
+      {{hash=TL}{%
+         family={Tan},
+         familyi={T\bibinitperiod},
+         given={Lujia},
+         giveni={L\bibinitperiod},
+      }}%
+      {{hash=GL}{%
+         family={Gui},
+         familyi={G\bibinitperiod},
+         given={Lorenz},
+         giveni={L\bibinitperiod},
+      }}%
+      {{hash=ZS}{%
+         family={Zhou},
+         familyi={Z\bibinitperiod},
+         given={Shastry},
+         giveni={S\bibinitperiod},
+      }}%
+      {{hash=WT}{%
+         family={Wang},
+         familyi={W\bibinitperiod},
+         given={Tomas},
+         giveni={T\bibinitperiod},
+      }}%
+      {{hash=SY}{%
+         family={Sheikh},
+         familyi={S\bibinitperiod},
+         given={Yaser},
+         giveni={Y\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{JH+1}
+    \strng{fullhash}{JHLHTLGLZSWTSY1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{booktitle}{IEEE International Conference on Computer Vision (ICCV)}
+    \field{title}{Panoptic Studio: A Multispeaker Dataset for 3D Human Motion}
+    \field{year}{2015}
+  \endentry
+
+  \entry{fanelli2013random}{article}{}{}
+    \name{author}{5}{}{%
+      {{hash=FG}{%
+         family={Fanelli},
+         familyi={F\bibinitperiod},
+         given={Gabriele},
+         giveni={G\bibinitperiod},
+      }}%
+      {{hash=DM}{%
+         family={Dantone},
+         familyi={D\bibinitperiod},
+         given={Matthias},
+         giveni={M\bibinitperiod},
+      }}%
+      {{hash=GJ}{%
+         family={Gall},
+         familyi={G\bibinitperiod},
+         given={Juergen},
+         giveni={J\bibinitperiod},
+      }}%
+      {{hash=FA}{%
+         family={Fossati},
+         familyi={F\bibinitperiod},
+         given={Andrea},
+         giveni={A\bibinitperiod},
+      }}%
+      {{hash=VGL}{%
+         family={Van\bibnamedelima Gool},
+         familyi={V\bibinitperiod\bibinitdelim G\bibinitperiod},
+         given={Luc},
+         giveni={L\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{FG+1}
+    \strng{fullhash}{FGDMGJFAVGL1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{Random Forests for Real Time 3D Face Analysis}
+    \field{journaltitle}{International Journal of Computer Vision (IJCV)}
+    \field{year}{2013}
+  \endentry
+\enddatalist
+\endinput

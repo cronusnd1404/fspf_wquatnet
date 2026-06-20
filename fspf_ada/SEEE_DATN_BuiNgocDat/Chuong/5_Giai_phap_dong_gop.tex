@@ -1,0 +1,57 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này tập trung vào các giải pháp và đóng góp nổi bật của đồ án. Khác với Chương 4 trình bày thiết kế và kiểm thử, chương này nhấn mạnh vấn đề kỹ thuật đã giải quyết, cách giải quyết và kết quả đạt được trong phạm vi prototype.
+
+\section{Giải pháp pipeline nhận diện bất biến với tư thế}
+
+Vấn đề chính của đề tài là nhận diện khuôn mặt trong trường hợp camera đặt cao, khuôn mặt nghiêng và đối tượng ở xa. Nếu chỉ dùng pipeline nhận diện thông thường, hệ thống dễ trích embedding từ các crop mặt quá nhỏ hoặc quá lệch pose, dẫn tới tăng tỷ lệ unknown hoặc nhận nhầm. Giải pháp của đồ án là tổ chức pipeline theo hướng pose-aware: SCRFD phát hiện mặt, WQuatNet ước lượng pose, pre-decision loại trường hợp không đủ chất lượng, FSPF sinh embedding bền hơn với pose, sau đó matcher dùng cosine distance và margin để định danh.
+
+Kết quả là hệ thống không chỉ trả về nhãn danh tính mà còn lưu decision chi tiết như \texttt{recognized}, \texttt{unknown}, \texttt{pose\_rejected} và \texttt{too\_small}. Các trạng thái này giúp người vận hành hiểu nguyên nhân hệ thống không nhận diện, đồng thời tạo dữ liệu để tinh chỉnh ngưỡng sau này. Đây là đóng góp quan trọng vì biến bài toán nhận diện ảnh đơn thành một pipeline vận hành có kiểm soát chất lượng đầu vào.
+
+\section{Giải pháp lọc chất lượng và lọc tư thế}
+
+Một khó khăn trong xử lý video thời gian thực là không phải frame nào cũng đáng để nhận diện. Mặt quá nhỏ thường thiếu chi tiết; mặt quá nghiêng có thể làm mất thông tin một bên khuôn mặt; việc chạy mọi mô hình trên mọi frame cũng làm giảm FPS. Đồ án sử dụng pre-decision để loại mặt dưới \texttt{min\_rec\_face\_size}, loại pose quá khuất khi \texttt{|yaw|>90} hoặc pitch vượt giới hạn, đồng thời dùng cache pose/identity theo track để tránh tính toán lặp.
+
+Giải pháp này có hai lợi ích. Thứ nhất, nó giảm khả năng nhận nhầm do không ép recognizer đưa ra quyết định trên dữ liệu kém. Thứ hai, nó tối ưu hiệu năng bằng cách detect theo chu kỳ, cập nhật pose theo chu kỳ và batch embedding cho các mặt còn lại. Trong bối cảnh triển khai biên, các tối ưu này cần thiết vì tài nguyên tính toán của Jetson vẫn hạn chế so với PC có GPU mạnh.
+
+\section{Thiết kế cơ sở dữ liệu embedding file-based}
+
+Thay vì dùng RDBMS, prototype lưu embedding và metadata bằng NumPy, JSON và CSV. Lựa chọn này phù hợp với hệ thống AI giai đoạn đầu vì dữ liệu chính là vector đặc trưng và metadata ảnh, không yêu cầu truy vấn quan hệ phức tạp. \texttt{embeddings.npz} lưu mảng embedding đã chuẩn hóa; \texttt{embeddings.json} lưu schema version, recognizer, thông tin người và sample; \texttt{attendance\_events.csv} lưu log điểm danh có thể mở bằng công cụ bảng tính hoặc phân tích bằng Python.
+
+Đóng góp của thiết kế này là đơn giản hóa quá trình đăng ký, rebuild và migrate database, đồng thời giữ đủ metadata để đánh giá chất lượng ảnh tham chiếu. Hạn chế là khi số người, số ảnh hoặc yêu cầu truy vấn tăng lớn, hệ thống cần chuẩn hóa lại storage, tách artifact khỏi source tree và cân nhắc dùng database hoặc vector index chuyên dụng hơn.
+
+\section{Giải pháp triển khai Edge--Control}
+
+Đồ án hỗ trợ hai chế độ triển khai. Chế độ all-in-one giúp chạy nhanh trên một máy để thử nghiệm. Chế độ edge--control tách Jetson làm nút xử lý AI/camera và PC làm nút điều khiển/giao diện. Hai nút trao đổi qua REST API và MJPEG stream; PC có thể dùng \texttt{RemoteDataAccess} để gọi trạng thái, sự kiện, người đăng ký, config và điều khiển pipeline trên Jetson.
+
+Đây là đóng góp kiến trúc quan trọng vì phù hợp với kịch bản camera đặt tại hiện trường trong khi người vận hành dùng PC ở vị trí khác. Mô hình này cũng chuẩn bị cho các hướng phát triển như token bắt buộc khi expose LAN, retry khi Jetson offline, SSE/WebSocket để đẩy sự kiện thời gian thực và systemd để tự khởi động dịch vụ sau reboot.
+
+\section{Đánh giá mô hình và lựa chọn recognizer}
+
+Đồ án thực hiện đánh giá thực nghiệm các mô hình nhận diện khuôn mặt và ước lượng tư thế đầu để đưa ra giải pháp phù hợp với điều kiện góc nhìn nghiêng. Để giải quyết vấn đề suy giảm độ chính xác nhận diện khi góc nghiêng mặt lớn, đồ án tập trung đánh giá hiệu năng của Feature-Space Pose Frontalization (FSPF) so với các mô hình nhận diện thông thường.
+
+Theo các kết quả thực nghiệm học thuật (Bảng~\ref{tab:fspf-benchmark}), FSPF fine-tuning giữ kết quả tương đương với các mô hình mạnh hiện nay như InsightFace \texttt{buffalo\_l} trên các tập chuẩn, và đặc biệt vượt trội ở các thử nghiệm theo góc cực trị (Bảng~\ref{tab:pose-by-angle}). Cụ thể, ở vùng góc cực trị ($|angle|\ge 70^\circ$), FSPF đạt độ chính xác trung bình 0.99170 so với 0.97485 của \texttt{buffalo\_l}, và tại góc $-90^\circ$ vẫn giữ được 0.9930 trong khi \texttt{buffalo\_l} suy giảm còn 0.9577. Vì mục tiêu của đề tài là xây dựng hệ thống điểm danh dưới camera góc cao với nhiều khuôn mặt nghiêng, đặc tính ổn định ở góc lớn của FSPF phù hợp trực tiếp với bài toán hơn là các mô hình chỉ tối ưu trên ảnh chính diện.
+
+Vì vậy, hệ thống chọn FSPF làm recognizer chính trong pipeline runtime để đảm bảo độ tin cậy khi nhận diện mặt ở các góc quay lớn. Quyết định này bám sát mục tiêu thực tế và có bằng chứng định lượng từ các nghiên cứu khoa học công bố, tuy nhiên hiệu quả cuối cùng trên camera thật vẫn cần được tiếp tục kiểm chứng thông qua việc đo đạc các chỉ số vận hành trực tiếp.
+
+Một đóng góp đánh giá khác là việc lựa chọn bộ ước lượng tư thế đầu cho bước pre-decision. WQuatNet đạt MAE 5.62 độ (Bảng~\ref{tab:wquatnet-mae}), tốt hơn các phương pháp so sánh như 6DRepNet và DirectMHP, đặc biệt mạnh nhất ở dải góc rộng. Độ chính xác ước lượng pose cao giúp bước lọc \texttt{pose\_rejected} đáng tin cậy hơn, tránh loại nhầm khuôn mặt còn nhận diện được hoặc giữ lại khuôn mặt đã quá khuất. Sự kết hợp giữa WQuatNet cho lọc tư thế đầu và FSPF cho trích xuất đặc trưng tạo thành một giải pháp nhất quán và hiệu quả hướng tới độ bền với pose.
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt đóng góp nổi bật của đồ án}
+\label{tab:contributions}
+\begin{tabular}{|L{3.5cm}|L{5cm}|L{4.5cm}|}
+\hline
+\textbf{Đóng góp} & \textbf{Giải pháp} & \textbf{Kết quả trong prototype} \\ \hline
+Pipeline pose-aware & Detect, pose filter, FSPF embedding, cosine matching & Có decision chi tiết và log sự kiện. \\ \hline
+Lọc chất lượng & Face size, pose threshold, cache track & Giảm nhận diện trên frame kém và tiết kiệm tính toán. \\ \hline
+Embedding DB file-based & NumPy/JSON/CSV, schema version, metadata sample & Đơn giản hóa đăng ký, rebuild và phân tích log. \\ \hline
+Dashboard vận hành & Live video, persons, tuning, PTZ & Người vận hành có giao diện giám sát và cấu hình. \\ \hline
+Edge--control & Jetson xử lý, PC điều khiển qua REST/MJPEG & Hỗ trợ triển khai phân tán ở mức prototype. \\ \hline
+\end{tabular}
+\end{table}
+
+Tóm lại, các đóng góp của đồ án nằm ở việc kết hợp pose estimation, FSPF recognizer, matcher có margin, database embedding file-based, dashboard vận hành và kiến trúc edge--control thành một hệ thống prototype hoàn chỉnh. Chương tiếp theo tổng kết kết quả đạt được, các hạn chế còn tồn tại và hướng phát triển.
+
+\end{document}

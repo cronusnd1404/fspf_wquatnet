@@ -1,0 +1,119 @@
+# train
+ms1mv3:
+  type: mx
+  image:
+    idx_file: ${DATA_DIR}/ms1m-retinaface-t1/train.idx
+    rec_file: ${DATA_DIR}/ms1m-retinaface-t1/train.rec
+  pose:
+    model_id: pose_estimation
+    file: ${DATA_DIR}/pose/ms1mv3.txt
+    data_dir: ${DATA_DIR}/pose/embeddings/ms1mv3/
+    eval_batch_size: 1024
+
+ms1m_pose_simulated:
+  type: list
+  image:
+    list_file: ${DATA_DIR}/processed_train_dataset/simulated_img_with_pose.txt
+    image_dir: ${DATA_DIR}/processed_train_dataset/
+  pose:
+    model_id: pose_estimation
+    file: ${DATA_DIR}/pose/ms1m_pose_simulated.txt
+    data_dir: ${DATA_DIR}/pose/embeddings/ms1m_pose_simulated/
+    eval_batch_size: 1024
+
+ms1mv3_pose_invariant:
+  type: mx
+  image:
+    idx_file: ${DATA_DIR}/ms1m-retinaface-t1/train_pose_invariant.idx
+    rec_file: ${DATA_DIR}/ms1m-retinaface-t1/train.rec
+  pose:
+    model_id: pose_estimation
+    file: ${DATA_DIR}/pose/ms1mv3_pose_invariant.txt
+    data_dir: ${DATA_DIR}/pose/embeddings/ms1mv3_pose_invariant/
+    eval_batch_size: 1024
+  frontal_features:
+    source: ms1mv3
+    model_id: frontal_features_extractor
+    pose_model_id: pose_estimation
+    file: ${DATA_DIR}/frontal_features/ms1mv3.txt
+    data_dir: ${DATA_DIR}/frontal_features/features/ms1mv3/
+    eval_batch_size: 1024
+
+ms1m_pose_simulated_pose_invariant:
+  type: list
+  image:
+    list_file: ${DATA_DIR}/processed_train_dataset/simulated_img_with_pose_pose_invariant.txt
+    image_dir: ${DATA_DIR}/processed_train_dataset/
+  pose:
+    model_id: pose_estimation
+    file: ${DATA_DIR}/pose/ms1m_pose_simulated_pose_invariant.txt
+    data_dir: ${DATA_DIR}/pose/embeddings/ms1m_pose_simulated_pose_invariant/
+    eval_batch_size: 1024
+  frontal_features:
+    source: ms1mv3
+    model_id: frontal_features_extractor
+    pose_model_id: pose_estimation
+    file: ${DATA_DIR}/frontal_features/ms1mv3.txt
+    data_dir: ${DATA_DIR}/frontal_features/features/ms1mv3/
+    eval_batch_size: 1024
+
+# test
+cplfw:
+  type: bin
+  image:
+    bin_file: ${DATA_DIR}/test/cplfw.bin
+  pose:
+    model_id: pose_estimation
+    file: ${DATA_DIR}/pose/cplfw.txt
+    data_dir: ${DATA_DIR}/pose/embeddings/cplfw/
+    eval_batch_size: 1024
+  options:
+    group_number: 10
+
+cfp_fp:
+  type: bin
+  image:
+    bin_file: ${DATA_DIR}/test/cfp_fp.bin
+  pose:
+    model_id: pose_estimation
+    file: ${DATA_DIR}/pose/cfp_fp.txt
+    data_dir: ${DATA_DIR}/pose/embeddings/cfp_fp/
+    eval_batch_size: 1024
+  options:
+    group_number: 10
+
+lfw:
+  type: bin
+  image:
+    bin_file: ${DATA_DIR}/test/lfw.bin
+  pose:
+    model_id: pose_estimation
+    file: ${DATA_DIR}/pose/lfw.txt
+    data_dir: ${DATA_DIR}/pose/embeddings/lfw/
+    eval_batch_size: 1024
+  options:
+    group_number: 10
+
+calfw:
+  type: bin
+  image:
+    bin_file: ${DATA_DIR}/test/calfw.bin
+  pose:
+    model_id: pose_estimation
+    file: ${DATA_DIR}/pose/calfw.txt
+    data_dir: ${DATA_DIR}/pose/embeddings/calfw/
+    eval_batch_size: 1024
+  options:
+    group_number: 10
+
+agedb30:
+  type: bin
+  image:
+    bin_file: ${DATA_DIR}/test/agedb_30.bin
+  pose:
+    model_id: pose_estimation
+    file: ${DATA_DIR}/pose/agedb30.txt
+    data_dir: ${DATA_DIR}/pose/embeddings/agedb30/
+    eval_batch_size: 1024
+  options:
+    group_number: 10

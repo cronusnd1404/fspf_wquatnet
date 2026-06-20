@@ -1,0 +1,43 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Nhận diện khuôn mặt là một hướng ứng dụng quan trọng của thị giác máy tính trong các hệ thống kiểm soát ra vào, xác thực người dùng và điểm danh tự động. Khi triển khai trong lớp học hoặc không gian làm việc thực tế, camera thường được đặt ở vị trí cao để bao quát nhiều người, dẫn đến ảnh khuôn mặt bị nghiêng, nhỏ và thay đổi theo tư thế đầu. Chương này trình bày bối cảnh bài toán, mục tiêu, phạm vi, định hướng giải pháp và bố cục của đồ án.
+
+\section{Đặt vấn đề}
+
+Các hệ thống điểm danh thủ công bằng ký tên, gọi tên hoặc quét thẻ thường tốn thời gian, phụ thuộc vào người vận hành và khó phản ánh chính xác trạng thái có mặt theo thời gian thực. Nhận diện khuôn mặt có thể giảm thao tác thủ công vì đối tượng chỉ cần xuất hiện trước camera, tuy nhiên độ tin cậy của hệ thống phụ thuộc mạnh vào chất lượng ảnh đầu vào. Trong môi trường lớp học, phòng họp hoặc hành lang, người được điểm danh hiếm khi nhìn trực diện vào camera. Camera đặt cao tạo ra góc nhìn từ trên xuống; đối tượng có thể ở xa, quay đầu, cúi hoặc ngẩng, làm vùng mặt nhỏ và biến dạng so với ảnh đăng ký.
+
+Sự thay đổi tư thế đầu làm giảm tính ổn định của vector đặc trưng khuôn mặt. Một mô hình nhận diện có thể hoạt động tốt trên ảnh chính diện nhưng suy giảm rõ rệt ở các tập hoặc tình huống có pose lớn. Ngoài pose, hệ thống còn phải xử lý ánh sáng thay đổi, chuyển động, chất lượng ảnh tham chiếu không đồng đều và yêu cầu phản hồi gần thời gian thực. Vì vậy, bài toán không chỉ là nhận diện một ảnh đơn lẻ, mà là xây dựng một pipeline hoàn chỉnh có khả năng phát hiện, lọc, trích đặc trưng, so khớp, ghi nhận sự kiện và hỗ trợ người vận hành giám sát kết quả.
+
+Từ nhu cầu đó, đề tài tập trung vào hệ thống điểm danh bằng nhận diện khuôn mặt đa góc độ. Mục tiêu là tạo một nền tảng có thể dùng trong prototype triển khai thực tế, đồng thời giữ tính trung thực về các phần chưa có số liệu kiểm chứng trên camera thật.
+
+\section{Mục tiêu và phạm vi đề tài}
+
+Mục tiêu tổng quát của đồ án là xây dựng hệ thống điểm danh/nhận diện khuôn mặt hoạt động ổn định hơn với khuôn mặt nghiêng và ở xa, có thể triển khai trên thiết bị biên Jetson và điều khiển từ máy PC. Hệ thống cần hỗ trợ luồng xử lý từ camera tới kết quả điểm danh, đồng thời cung cấp giao diện web để vận hành và kiểm tra trạng thái.
+
+Các mục tiêu cụ thể gồm: phát hiện khuôn mặt và landmark bằng SCRFD; ước lượng tư thế đầu bằng WQuatNet để hỗ trợ lọc các khung hình quá khuất; sử dụng FSPF làm recognizer chính nhằm giảm ảnh hưởng tư thế trong không gian đặc trưng; so khớp embedding bằng cosine distance và margin; xây dựng web dashboard cho live video, quản lý người đăng ký, tinh chỉnh ngưỡng và điều khiển PTZ; hỗ trợ kiến trúc all-in-one và kiến trúc phân tán Jetson edge -- PC control.
+
+\begin{table}[H]
+\centering
+\caption{Phạm vi thực hiện của đề tài}
+\label{tab:scope}
+\begin{tabular}{|L{4cm}|L{9cm}|}
+\hline
+\textbf{Trong phạm vi} & Pipeline nhận diện thời gian thực; đăng ký khuôn mặt có kiểm tra chất lượng; database embedding dạng file; log điểm danh CSV; web dashboard ba trang; REST API; PTZ control; chế độ Jetson edge -- PC control; kiểm thử tự động và đánh giá thực nghiệm thuật toán. \\ \hline
+\textbf{Ngoài phạm vi hiện tại} & Xác thực/phân quyền người dùng đầy đủ; benchmark accuracy/FAR/FRR/FPS trên camera thật; SSE/WebSocket cho sự kiện thời gian thực; đóng gói systemd/DEPLOY.md; tối ưu TensorRT FP16 trên Jetson; chuẩn hóa quản lý weights/data ở quy mô lớn. \\ \hline
+\end{tabular}
+\end{table}
+
+\section{Định hướng giải pháp}
+
+Định hướng giải pháp của đề tài là xây dựng pipeline nhận diện theo từng tầng, trong đó mỗi module đảm nhiệm một trách nhiệm rõ ràng. Frame từ camera hoặc RTSP được đưa vào detector SCRFD để phát hiện khuôn mặt và năm landmark. Kết quả phát hiện được dùng cho bước căn chỉnh và ước lượng tư thế đầu bằng WQuatNet. Với các khuôn mặt quá nhỏ hoặc pose quá khuất, hệ thống có thể loại trước khi nhận diện để giảm nhận nhầm và tiết kiệm tài nguyên. Những khuôn mặt đạt điều kiện được đưa vào recognizer FSPF để sinh embedding 512 chiều, sau đó so khớp với database người đăng ký bằng cosine distance và quy tắc margin giữa kết quả top1/top2.
+
+Ở tầng vận hành, Flask webapp cung cấp dashboard để xem video MJPEG, bảng sự kiện, trạng thái pipeline, trang quản lý người và trang tinh chỉnh ngưỡng. Khi chạy all-in-one, xử lý AI và giao diện nằm trên cùng một máy. Khi chạy phân tán, Jetson đảm nhiệm xử lý camera/pipeline, còn PC đóng vai trò control UI và gọi REST API tới Jetson. Cách tổ chức này phù hợp với prototype AI vì tách được phần tính toán nặng khỏi phần giám sát, nhưng chưa gọi là microservice đầy đủ do hệ thống vẫn còn phụ thuộc cấu hình và tài nguyên chung.
+
+\section{Bố cục đồ án}
+
+Báo cáo gồm sáu chương chính. Chương 2 khảo sát hiện trạng và phân tích yêu cầu của hệ thống, bao gồm tác nhân, chức năng, use case và yêu cầu phi chức năng. Chương 3 trình bày nền tảng lý thuyết và công nghệ sử dụng, tập trung vào nhận diện khuôn mặt, SCRFD, WQuatNet, FSPF, cosine matching và các công nghệ triển khai. Chương 4 mô tả phân tích thiết kế, quá trình xây dựng, kiểm thử và triển khai hệ thống, trong đó kiểm thử được đặt tại mục 4.4 và triển khai tại mục 4.5 theo đúng cấu trúc hướng dẫn. Chương 5 trình bày các giải pháp và đóng góp nổi bật của đồ án, nhấn mạnh pipeline pose-aware, database embedding file-based, dashboard vận hành và kiến trúc edge--control. Chương 6 tổng kết kết quả đạt được, nêu hạn chế và đề xuất hướng phát triển tiếp theo.
+
+Tóm lại, chương này đã xác định bài toán điểm danh trong điều kiện camera góc cao và khuôn mặt nghiêng, đồng thời nêu rõ mục tiêu và phạm vi thực hiện của đồ án. Hệ thống được định hướng theo pipeline AI kết hợp giao diện web và kiến trúc edge--control. Các phần chưa có số liệu thực nghiệm trên camera thật được xác định là hạn chế thay vì khẳng định đã hoàn thành. Những nội dung này là cơ sở để Chương 2 phân tích yêu cầu chi tiết hơn cho hệ thống.
+
+\end{document}

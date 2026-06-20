@@ -1,0 +1,135 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này khảo sát bài toán điểm danh bằng nhận diện khuôn mặt, xác định các tác nhân sử dụng hệ thống, mô tả chức năng chính và phân tích yêu cầu phi chức năng. Nội dung chương đóng vai trò cầu nối giữa vấn đề đã nêu ở Chương 1 và phần nền tảng công nghệ, thiết kế hệ thống ở các chương sau.
+
+\section{Khảo sát hiện trạng}
+
+Các hệ thống điểm danh hiện có có thể chia thành nhiều nhóm. Nhóm thủ công như gọi tên, ký tên hoặc nhập danh sách có ưu điểm đơn giản nhưng tốn thời gian và dễ sai sót. Nhóm dùng thẻ RFID, QR hoặc mã sinh viên giảm thời gian thao tác nhưng vẫn phụ thuộc vào việc người dùng mang thẻ hoặc chia sẻ mã. Các mô hình deep face recognition hiện đại thường gồm phát hiện mặt, căn chỉnh, trích xuất embedding và so khớp. Các mô hình như ArcFace \cite{deng2019arcface}, AdaFace \cite{kim2022adaface} hoặc bộ công cụ InsightFace/SCRFD \cite{insightface_scrfd} cho kết quả tốt trên ảnh rõ và gần chính diện. Tuy nhiên khi camera đặt cao, khuôn mặt có thể bị quay ngang, cúi/ngẩng hoặc quá nhỏ. Các thực nghiệm đánh giá trên các tập dữ liệu biến thiên tư thế lớn như CFP-FP \cite{sengupta2016frontal} và CPLFW \cite{zheng2018cross} cho thấy độ chính xác nhận diện của các mô hình thông thường bị suy giảm đáng kể. Điều này đặt ra yêu cầu phải có giải pháp xử lý tư thế chuyên biệt cho hệ thống.
+
+FSPF được lựa chọn vì hướng tới việc giảm ảnh hưởng tư thế trong không gian đặc trưng thay vì chỉ loại bỏ ảnh đầu vào. WQuatNet được dùng để ước lượng yaw, pitch và roll nhằm lọc các khung hình quá khuất, hỗ trợ quyết định trước khi nhận diện. So với hướng chỉ dùng recognizer thông thường, cách kết hợp detector, pose estimator, FSPF recognizer và matcher có margin phù hợp hơn với bài toán điểm danh từ camera góc cao.
+
+\begin{table}[H]
+\centering
+\caption{So sánh các hướng tiếp cận điểm danh}
+\label{tab:approach-comparison}
+\begin{tabular}{|L{3.2cm}|L{4.7cm}|L{5.4cm}|}
+\hline
+\textbf{Hướng tiếp cận} & \textbf{Ưu điểm} & \textbf{Hạn chế trong bài toán} \\ \hline
+Thủ công/thẻ/QR & Dễ triển khai, ít phụ thuộc mô hình AI & Cần thao tác của người dùng, khó tự động hóa theo thời gian thực \\ \hline
+Mô hình nhận diện thông thường & Nhẹ, tốc độ xử lý nhanh & Độ chính xác giảm mạnh khi góc nghiêng mặt lớn \\ \hline
+FSPF + pose filter & Giảm ảnh hưởng pose, có cơ chế loại khung hình kém chất lượng & Cần tích hợp nhiều module và tiếp tục benchmark trên camera thật \\ \hline
+\end{tabular}
+\end{table}
+
+\section{Tổng quan chức năng}
+
+Hệ thống được thiết kế xoay quanh người vận hành/quản trị, đối tượng được điểm danh và các module tự động của hệ thống. Người vận hành sử dụng dashboard để xem video, quản lý người, tinh chỉnh ngưỡng và điều khiển PTZ. Đối tượng được điểm danh chỉ cần được đăng ký ảnh tham chiếu và xuất hiện trước camera.
+
+\begin{table}[H]
+\centering
+\caption{Tổng quan chức năng hệ thống}
+\label{tab:function-overview}
+\begin{tabular}{|L{2cm}|L{4cm}|L{7cm}|}
+\hline
+\textbf{Mã} & \textbf{Chức năng} & \textbf{Mô tả} \\ \hline
+FR-01 & Đăng ký khuôn mặt & Thêm người, upload ảnh, kiểm tra chất lượng và build embedding database. \\ \hline
+FR-02 & Nhận diện thời gian thực & Xử lý camera theo luồng detect -- pose -- recognize -- match -- log. \\ \hline
+FR-03 & Lọc pose/kích thước & Bỏ qua mặt quá nhỏ hoặc pose quá khuất trước khi nhận diện. \\ \hline
+FR-04 & Ghi log điểm danh & Lưu sự kiện recognized, unknown, pose\_rejected, too\_small ra CSV có cooldown. \\ \hline
+FR-05 & Web dashboard & Hiển thị live video, trạng thái pipeline, sự kiện và bộ lọc decision. \\ \hline
+FR-06 & Quản lý người & Liệt kê người, ảnh tham chiếu, chất lượng và trạng thái đăng ký. \\ \hline
+FR-07 & Tinh chỉnh ngưỡng & Lưu preset và hot-reload threshold, margin, det\_thresh khi pipeline đang chạy. \\ \hline
+FR-08 & Điều khiển PTZ & Gửi lệnh pan, tilt, zoom, focus tới camera/PTZ controller. \\ \hline
+FR-09 & Triển khai phân tán & PC control gọi Jetson edge qua REST API và nhận MJPEG stream. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Biểu đồ use case tổng quát}
+
+Biểu đồ use case tổng quát của hệ thống được trình bày trên Hình~\ref{fig:usecase-tongquat}. Hệ thống tương tác với tác nhân chính là \textit{Cán bộ quản lý} (người vận hành) thực hiện các chức năng xem kết quả điểm danh, quản lý database người đăng ký và cấu hình ngưỡng threshold/pose. Tác nhân phụ là \textit{Thiết bị Camera} đóng vai trò cung cấp luồng hình ảnh đầu vào cho tiến trình điểm danh tự động.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{use_case_tong_quat.png}
+\caption{Biểu đồ use case tổng quát của hệ thống điểm danh bằng nhận diện khuôn mặt}
+\label{fig:usecase-tongquat}
+\end{figure}
+
+Như thể hiện trên Hình~\ref{fig:usecase-tongquat}, năm use case mức tổng quát gồm đăng ký khuôn mặt, điểm danh tự động, xem kết quả điểm danh, quản lý database và cấu hình threshold/pose. Use case điểm danh tự động là trung tâm của hệ thống vì nó kích hoạt toàn bộ pipeline nhận diện và sinh ra dữ liệu cho các use case còn lại. Hai use case lớn là quản lý điểm danh và quản lý người đăng ký được phân rã chi tiết hơn ở các mục tiếp theo.
+
+\subsection{Biểu đồ use case phân rã ``Quản lý điểm danh''}
+
+Biểu đồ use case phân rã của nhóm chức năng quản lý điểm danh được thể hiện trên Hình~\ref{fig:usecase-diemdanh}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{use_case_diem_danh.png}
+\caption{Biểu đồ use case phân rã nhóm chức năng quản lý điểm danh}
+\label{fig:usecase-diemdanh}
+\end{figure}
+
+Use case ``Quản lý điểm danh'' được phân rã thành các chức năng xem video trực tiếp, nhận diện khuôn mặt, ghi log sự kiện, lọc sự kiện theo decision và xem trạng thái pipeline. Luồng nhận diện gồm lấy frame từ camera, phát hiện mặt, ước lượng pose, lọc trước quyết định, trích embedding, so khớp với database và hiển thị kết quả trên overlay. Người vận hành theo dõi kết quả trên dashboard và có thể thay đổi ngưỡng nếu tỷ lệ unknown hoặc nhận nhầm chưa phù hợp.
+
+\subsection{Biểu đồ use case phân rã ``Quản lý người đăng ký''}
+
+Biểu đồ use case phân rã của nhóm chức năng quản lý người đăng ký được thể hiện trên Hình~\ref{fig:usecase-quanlynguoi}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{use_case_quan_ly_nguoi.png}
+\caption{Biểu đồ use case phân rã nhóm chức năng quản lý người đăng ký}
+\label{fig:usecase-quanlynguoi}
+\end{figure}
+
+Use case ``Quản lý người đăng ký'' phục vụ việc chuẩn bị dữ liệu cho nhận diện. Người vận hành thêm person\_id, upload ảnh tham chiếu, kiểm tra chất lượng ảnh, chạy rebuild embedding database và xem danh sách người đã đăng ký. Hệ thống kiểm tra mặt trong từng ảnh, tính các chỉ số như face size, detection score, blur và pose, sau đó lưu metadata vào database. Nếu ảnh không phát hiện được mặt hoặc chất lượng không đạt, hệ thống cần thông báo lý do để người vận hành bổ sung ảnh phù hợp hơn.
+
+\subsection{Quy trình nghiệp vụ}
+
+Quy trình nghiệp vụ bắt đầu bằng việc chuẩn bị ảnh tham chiếu cho từng người trong thư mục tương ứng. Người vận hành chạy hoặc gọi chức năng đăng ký để phát hiện mặt, chấm chất lượng, trích embedding FSPF và lưu vào \texttt{embeddings.npz}/\texttt{embeddings.json}. Khi camera hoạt động, pipeline đọc frame, phát hiện khuôn mặt, lọc pose/kích thước, trích embedding và so khớp. Kết quả được ghi vào \texttt{attendance\_events.csv} và hiển thị trên dashboard. Người vận hành có thể xem sự kiện, tinh chỉnh ngưỡng hoặc điều khiển PTZ để cải thiện góc quan sát.
+
+\section{Đặc tả chức năng}
+
+Phần này chọn các use case quan trọng nhất để đặc tả ở mức đủ cho thiết kế. Các use case chi tiết hoặc bảng API dài được chuyển sang phụ lục để giữ nội dung chương gọn.
+
+\subsection{Đặc tả use case ``Đăng ký khuôn mặt''}
+
+Tác nhân chính là người vận hành. Tiền điều kiện là đã có ảnh tham chiếu cho person\_id cần đăng ký. Luồng chính gồm nhập person\_id, upload hoặc đặt ảnh vào thư mục reference, chạy chức năng build database, phát hiện khuôn mặt trong từng ảnh, kiểm tra chất lượng, trích embedding 512 chiều và lưu metadata. Hậu điều kiện là người được thêm vào database embedding và có thể được nhận diện ở runtime. Luồng ngoại lệ gồm ảnh mờ, không phát hiện khuôn mặt, nhiều khuôn mặt trong ảnh, pose không đạt hoặc recognizer không sinh được embedding.
+
+\subsection{Đặc tả use case ``Nhận diện thời gian thực''}
+
+Tác nhân chính là hệ thống, người vận hành theo dõi kết quả. Tiền điều kiện là camera hoạt động và database embedding tồn tại. Luồng chính gồm lấy frame, phát hiện khuôn mặt, gán track, ước lượng pose theo chu kỳ, loại mặt quá nhỏ hoặc pose quá khuất, trích embedding theo batch, so khớp bằng cosine distance và margin, ghi log sự kiện, sau đó vẽ overlay lên frame. Hậu điều kiện là dashboard hiển thị frame mới và bảng sự kiện được cập nhật. Luồng ngoại lệ gồm camera mất kết nối, database rỗng, pipeline chưa khởi động hoặc mô hình không tải được.
+
+\subsection{Đặc tả use case ``Tinh chỉnh ngưỡng nhận diện''}
+
+Người vận hành chỉnh các tham số như threshold, match margin và det\_thresh trên trang tuning. Hệ thống lưu preset theo camera và có thể hot-reload vào pipeline nếu pipeline đang chạy. Nếu pipeline chưa chạy, endpoint apply trả lỗi trạng thái để tránh báo thành công giả. Chức năng này hỗ trợ vận hành thực tế vì ngưỡng nhận diện phụ thuộc vào camera, khoảng cách, ánh sáng và số lượng người đăng ký.
+
+\subsection{Đặc tả use case ``Điều khiển PTZ''}
+
+Người vận hành gửi lệnh pan, tilt, zoom hoặc focus từ dashboard. Hệ thống gọi PTZ controller tương ứng để thay đổi hướng camera. Tiền điều kiện là camera/PTZ service sẵn sàng và cấu hình host hợp lệ. Luồng ngoại lệ gồm camera không hỗ trợ PTZ, service không phản hồi hoặc tham số lệnh không hợp lệ. Đây là chức năng hỗ trợ cải thiện vùng quan sát, không thay thế pipeline nhận diện.
+
+\subsection{Đặc tả use case ``Triển khai phân tán Edge--Control''}
+
+Trong chế độ phân tán, Jetson edge xử lý camera và pipeline AI, còn PC control chạy giao diện web. PC gửi request qua HTTP REST tới Jetson thông qua \texttt{RemoteDataAccess}; video được truyền ngược bằng MJPEG. Bearer token là tùy chọn qua biến môi trường \texttt{API\_TOKEN}, chưa phải hệ thống xác thực/phân quyền hoàn chỉnh. Tiền điều kiện là hai thiết bị cùng mạng, Jetson chạy \texttt{edge\_service} và PC cấu hình \texttt{JETSON\_HOST}.
+
+\section{Yêu cầu phi chức năng}
+
+\begin{table}[H]
+\centering
+\caption{Yêu cầu phi chức năng}
+\label{tab:nfr}
+\begin{tabular}{|L{2.2cm}|L{3cm}|L{8cm}|}
+\hline
+\textbf{Mã} & \textbf{Nhóm} & \textbf{Yêu cầu} \\ \hline
+NFR-01 & Hiệu năng & Tối ưu xử lý bằng detect-skip, cache pose/identity, threaded capture, batch embedding và ANN index khi số embedding tăng. \\ \hline
+NFR-02 & Bảo mật & Credential RTSP đặt qua biến môi trường; API token hiện là tùy chọn và cần hoàn thiện thành xác thực bắt buộc khi expose LAN. \\ \hline
+NFR-03 & Khả mở rộng & Module hóa detector, pose, recognizer, matcher, database và webapp để thay thế hoặc mở rộng từng phần. \\ \hline
+NFR-04 & Bảo trì & Có test tự động; cần tách rõ source, weights, data và log để tránh repository phình lớn. \\ \hline
+NFR-05 & Tương thích triển khai & Hỗ trợ all-in-one và Jetson edge -- PC control; hướng tới ONNX/TensorRT nhưng chưa có số liệu TensorRT FP16 thực tế. \\ \hline
+NFR-06 & Độ tin cậy & Cần xử lý tình huống camera/Jetson offline, retry và push sự kiện real-time trong các phiên bản sau. \\ \hline
+\end{tabular}
+\end{table}
+
+Chương này đã xác định hiện trạng, chức năng, use case và yêu cầu phi chức năng của hệ thống. Các yêu cầu trên là cơ sở để lựa chọn công nghệ ở Chương 3 và thiết kế kiến trúc chi tiết ở Chương 4.
+
+\end{document}

@@ -1,0 +1,13 @@
+numpy
+opencv-python
+torch
+torchvision
+insightface
+onnxruntime
+tqdm
+pyyaml
+pytest
+flask
+requests
+gstreamer-player
+python-dotenv

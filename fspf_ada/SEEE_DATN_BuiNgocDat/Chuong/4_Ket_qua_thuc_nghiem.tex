@@ -1,0 +1,240 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này trình bày kiến trúc, thiết kế chi tiết, quá trình xây dựng, kiểm thử và triển khai hệ thống. Đây là chương mô tả sản phẩm chính của đồ án, chuyển các thông tin về module, database, API, giao diện và benchmark từ Markdown vào cấu trúc LaTeX theo đúng template.
+
+\section{Thiết kế kiến trúc}
+
+Hệ thống gồm hai kiến trúc bổ sung cho nhau: kiến trúc pipeline AI và kiến trúc web/edge--control. Pipeline AI xử lý frame từ camera qua các bước detect, pose, pre-decision, recognize, match, log và draw. Kiến trúc web/edge--control cung cấp giao diện vận hành, REST API và chế độ phân tán giữa Jetson và PC.
+
+\subsection{Lựa chọn kiến trúc phần mềm}
+
+Đồ án chọn kiến trúc layered/modular kết hợp client--server ở chế độ phân tán. Cách tổ chức modular giúp tách detector, pose estimator, recognizer, matcher, database, logger, video source và webapp thành các thành phần có trách nhiệm rõ ràng. Khi chạy all-in-one, các thành phần cùng nằm trên một máy để dễ thử nghiệm. Khi chạy edge--control, Jetson xử lý AI và camera, còn PC cung cấp giao diện điều khiển.
+
+\begin{table}[H]
+\centering
+\caption{Ánh xạ tầng kiến trúc với module hệ thống}
+\label{tab:architecture-mapping}
+\begin{tabular}{|L{3.4cm}|L{4.2cm}|L{5.4cm}|}
+\hline
+\textbf{Tầng} & \textbf{Module} & \textbf{Trách nhiệm} \\ \hline
+Input & \path{video_source.py}, \path{threaded_capture.py} & Đọc frame từ webcam/RTSP và quản lý buffer. \\ \hline
+AI pipeline & \path{attendance_pipeline.py} & Điều phối detect, pose, recognize, match, log, overlay. \\ \hline
+Model wrappers & \path{detector.py}, \path{pose_estimator.py}, \path{fspf_recognizer.py} & Đóng gói mô hình SCRFD, WQuatNet, FSPF. \\ \hline
+Data & \path{face_database.py}, \path{logger.py} & Lưu embedding, metadata và sự kiện CSV. \\ \hline
+Web/API & \path{app.py}, \path{edge_service.py}, \path{remote_data_access.py} & Dashboard, REST API, client mode tới Jetson. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Thiết kế tổng quan}
+
+Sơ đồ khối thành phần (Component Diagram) mô tả các khối xử lý và luồng kết nối giữa Jetson Edge Node và PC Control Node được thể hiện trên Hình~\ref{fig:sodokhoihethong}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{so_do_khoi_he_thong.png}
+\caption{Sơ đồ khối thành phần của hệ thống}
+\label{fig:sodokhoihethong}
+\end{figure}
+
+Ở mức package, \texttt{webapp} gọi \texttt{LivePipelineRunner} hoặc \texttt{RemoteDataAccess}. Runner lấy frame từ video source, gọi \texttt{AttendancePipeline} và trả về JPEG cho endpoint \path{/video_feed}. Pipeline phụ thuộc các wrapper mô hình và database/logger. Phụ thuộc đi từ tầng giao diện xuống tầng xử lý và dữ liệu; không để database gọi ngược webapp nhằm tránh phụ thuộc vòng.
+
+Sơ đồ tổng quan có thể mô tả bằng chuỗi: Camera/RTSP \(\rightarrow\) VideoSource \(\rightarrow\) AttendancePipeline \(\rightarrow\) Detector/Pose/FSPF/Matcher \(\rightarrow\) FaceDatabase và AttendanceLogger \(\rightarrow\) LivePipelineRunner \(\rightarrow\) Flask Dashboard. Với chế độ phân tán, PC webapp không gọi pipeline cục bộ mà proxy request tới Jetson edge service.
+
+\subsection{Thiết kế chi tiết gói}
+
+Ba nhóm package quan trọng nhất là pipeline nhận diện, webapp/API và database/logger. Nhóm pipeline gồm \texttt{AttendancePipeline}, detector, pose estimator, recognizer factory, FSPF recognizer, tracker matcher và overlay. Nhóm webapp gồm \path{app.py}, \path{edge_service.py}, \texttt{runner.py}, \texttt{data\_access.py} và \path{remote_data_access.py}. Nhóm database/logger gồm \texttt{FaceDatabase}, schema metadata, reference images và \texttt{AttendanceLogger}. Cách chia này giúp thay recognizer hoặc detector mà không cần sửa toàn bộ giao diện.
+
+\section{Thiết kế chi tiết}
+
+\subsection{Thiết kế giao diện}
+
+Giao diện dùng HTML/CSS/JavaScript thuần nhúng trong Flask. Ba màn hình chính gồm dashboard điểm danh, quản lý người và tinh chỉnh ngưỡng. Dashboard hiển thị live video MJPEG, panel trạng thái gồm live/fps/model/camera, bảng sự kiện mới nhất và bộ lọc decision. Trang quản lý người hiển thị metadata database, ảnh tham chiếu, chất lượng ảnh, form upload và nút rebuild. Trang tuning chứa form threshold/margin/det\_thresh, chức năng lưu preset theo camera và histogram distance theo decision.
+
+\begin{table}[H]
+\centering
+\caption{Các màn hình giao diện chính}
+\label{tab:ui-screens}
+\begin{tabular}{|L{3cm}|L{2.5cm}|L{7cm}|}
+\hline
+\textbf{Màn hình} & \textbf{Đường dẫn} & \textbf{Chức năng} \\ \hline
+Dashboard & \path{/} & Xem live video, trạng thái pipeline, sự kiện mới nhất, lọc decision, PTZ control. \\ \hline
+Quản lý người & \path{/persons} & Xem danh sách người, upload ảnh, rebuild database, kiểm tra trạng thái đăng ký. \\ \hline
+Tinh chỉnh & \path{/tuning} & Chỉnh threshold/margin/det\_thresh, lưu preset, xem histogram distance. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Thiết kế lớp}
+
+\texttt{AttendancePipeline} là lớp điều phối chính, nhận frame và trả về frame đã vẽ kết quả cùng metadata nhận diện. Lớp này quản lý chu kỳ detect, tracking theo IoU, cache pose/identity, pre-decision, batch embedding và gọi logger. \texttt{FSPFRecognizer} đóng gói model FSPF và sinh embedding 512 chiều. \texttt{FaceDatabase} chịu trách nhiệm đọc/ghi \path{embeddings.npz}, \path{embeddings.json}, schema version và metadata từng mẫu. \texttt{LivePipelineRunner} quản lý vòng lặp camera và sinh JPEG cho MJPEG stream. \texttt{RemoteDataAccess} đóng vai trò client HTTP khi PC control kết nối tới Jetson.
+
+Sơ đồ tuần tự (Sequence Diagram) mô tả chi tiết tương tác runtime giữa trình duyệt dashboard, Flask app, runner chạy nền và pipeline nhận diện được thể hiện trên Hình~\ref{fig:sodotuantu}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{so_do_tuan_tu_nhan_dien.png}
+\caption{Sơ đồ tuần tự của luồng nhận diện thời gian thực}
+\label{fig:sodotuantu}
+\end{figure}
+
+Luồng sequence nhận diện thời gian thực bắt đầu khi trình duyệt gọi \texttt{GET /video\_feed}. Flask gọi runner để lấy frame; runner gọi pipeline; pipeline detect, pose, pre-decision, recognize và match với database; kết quả được vẽ lên frame và trả về dưới dạng MJPEG. Song song, trình duyệt polling \path{/api/events} để cập nhật bảng sự kiện.
+
+\subsection{Thiết kế cơ sở dữ liệu}
+
+Hệ thống không dùng RDBMS mà dùng mô hình lưu trữ file-based phù hợp prototype AI. Embedding lưu trong \path{embeddings.npz}; metadata lưu trong \path{embeddings.json}/\path{embeddings_meta.json}; log điểm danh lưu trong \path{attendance_events.csv}; ảnh tham chiếu lưu theo thư mục \path{data/reference_faces/<person_id>}. \path{face_database.py} định nghĩa \texttt{SCHEMA\_VERSION = 2} và hỗ trợ migrate từ định dạng \texttt{.npy} legacy.
+
+Sơ đồ quan hệ thực thể (ERD) mô tả cấu trúc lưu trữ logic của cơ sở dữ liệu embedding file-based được thể hiện trên Hình~\ref{fig:sodoerd}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{so_do_erd_database.png}
+\caption{Sơ đồ thực thể quan hệ (ERD) dữ liệu}
+\label{fig:sodoerd}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Schema logic của dữ liệu hệ thống}
+\label{tab:database-schema}
+\begin{tabular}{|L{3.1cm}|L{4.3cm}|L{5.6cm}|}
+\hline
+\textbf{Entity} & \textbf{Lưu ở} & \textbf{Trường quan trọng} \\ \hline
+Embedding vectors & \path{embeddings.npz} & \texttt{labels}, \texttt{embeddings (T,512)} float32 đã L2-normalize. \\ \hline
+Database metadata & \path{embeddings.json} & \texttt{schema\_version}, \texttt{recognizer}, \texttt{num\_people}, \texttt{num\_samples}, \texttt{persons}. \\ \hline
+Person samples & JSON metadata & \texttt{image\_path}, \texttt{quality\_score}, \texttt{det\_score}, \texttt{blur}, \texttt{face\_size}, \texttt{yaw}, \texttt{pitch}, \texttt{roll}. \\ \hline
+Attendance events & \path{attendance_events.csv} & \texttt{timestamp}, \texttt{camera\_id}, \texttt{person\_id}, \texttt{decision}, \texttt{distance}, \texttt{margin}, \texttt{reject\_reason}. \\ \hline
+Reference images & \path{reference_faces} & Ảnh gốc theo từng \texttt{person\_id}. \\ \hline
+\end{tabular}
+\end{table}
+
+Quan hệ logic là một người có nhiều ảnh tham chiếu, nhiều sample metadata và nhiều embedding; mỗi sự kiện điểm danh có thể tham chiếu một người hoặc gán \texttt{Unknown}. Theo tài liệu tổng hợp, trạng thái dữ liệu hiện tại còn lệch giữa \texttt{num\_people=3} trong metadata và 7 thư mục ảnh tham chiếu; vì vậy cần rebuild database trước khi benchmark cuối.
+
+Quy trình hoạt động chi tiết của chức năng đăng ký khuôn mặt và xây dựng cơ sở dữ liệu embedding được thể hiện dưới dạng sơ đồ hoạt động (Activity Diagram) trên Hình~\ref{fig:luongdangky}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{luong_dang_ky_khuon_mat.png}
+\caption{Sơ đồ hoạt động luồng đăng ký khuôn mặt tham chiếu}
+\label{fig:luongdangky}
+\end{figure}
+
+\section{Xây dựng ứng dụng}
+
+\subsection{Thư viện và công cụ sử dụng}
+
+\begin{table}[H]
+\centering
+\caption{Thư viện và công cụ sử dụng}
+\label{tab:tools}
+\begin{tabular}{|L{3cm}|L{3cm}|L{7cm}|}
+\hline
+\textbf{Công cụ} & \textbf{Phiên bản ghi nhận} & \textbf{Vai trò} \\ \hline
+Python & Cần xác minh trên PC & Ngôn ngữ chính của pipeline và webapp. \\ \hline
+PyTorch & 2.3 CUDA trên Jetson & Huấn luyện/chạy mô hình deep learning. \\ \hline
+InsightFace & 0.7.3 & SCRFD detector và teacher model buffalo\_l. \\ \hline
+ONNX Runtime & 1.23 & Chạy mô hình ONNX với CUDA/TensorRT providers. \\ \hline
+OpenCV & 4.5 & Đọc frame, xử lý ảnh, encode JPEG/MJPEG. \\ \hline
+Flask & Cần xác minh & Web dashboard và REST API. \\ \hline
+GStreamer & Cần xác minh & RTSP H264/H265 và NVDEC trên Jetson. \\ \hline
+pytest & Cần xác minh & Kiểm thử tự động 13 file, 51 hàm test. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Kết quả đạt được}
+
+Sản phẩm đã xây dựng gồm pipeline runtime \texttt{fspf\_ada}, web dashboard ba trang, API quản lý trạng thái/sự kiện/người/config/PTZ, database embedding dạng NumPy/JSON, logger CSV có cooldown, chế độ edge--control Jetson--PC và bộ test tự động. Các module chức năng chính gồm pipeline nhận diện, đăng ký khuôn mặt, quản lý embedding database, matcher vectorized/ANN, tracking theo IoU, ghi sự kiện, dashboard, quản lý người, tuning, PTZ control và các công cụ train/benchmark offline.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả hiện thực theo module}
+\label{tab:implemented-modules}
+\begin{tabular}{|L{3.4cm}|L{5.2cm}|L{4.2cm}|}
+\hline
+\textbf{Module} & \textbf{Chức năng} & \textbf{Tác nhân} \\ \hline
+Pipeline nhận diện & detect--pose--recognize--match--log--draw & Hệ thống \\ \hline
+Đăng ký khuôn mặt & Quét ảnh, chấm chất lượng, build DB & Người vận hành \\ \hline
+Web dashboard & Live video, status, sự kiện & Người vận hành \\ \hline
+Quản lý người & Upload ảnh, rebuild, xem metadata & Người vận hành \\ \hline
+Tinh chỉnh tham số & Threshold, margin, histogram distance & Người vận hành \\ \hline
+Edge--control & Jetson xử lý, PC điều khiển & Người vận hành \\ \hline
+Train/benchmark & FSPF, WQuatNet & Kỹ sư ML \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Minh họa các chức năng chính}
+
+Các chức năng chính cần minh họa bằng ảnh chụp trong bản nộp cuối gồm: nhận diện live trên dashboard, thêm người và upload ảnh tham chiếu, rebuild database, tinh chỉnh threshold/margin, xem event log và điều khiển PTZ. Trong workspace hiện tại chưa có ảnh chụp giao diện runtime được xác minh, vì vậy báo cáo không tự tạo hình minh họa giả. Khi có ảnh thật, cần đặt caption rõ ràng và mô tả ngắn về trạng thái pipeline tại thời điểm chụp.
+
+\section{Kiểm thử}
+
+Repository có bộ test tự động bằng pytest gồm 13 file và 51 hàm test. Theo tài liệu tổng hợp, lần chạy gần nhất trong deployment log ghi nhận 51 passed. Các test bao phủ ANN index, logger CSV, detect-skip, face database, face quality, matcher vectorized, overlay, batch recognizer, recognizer factory, runtime config, threaded capture, tracker matcher và webapp API mock.
+
+\begin{table}[H]
+\centering
+\caption{Test case hệ thống đề xuất}
+\label{tab:system-tests}
+\begin{tabular}{|L{1.6cm}|L{3cm}|L{5.6cm}|L{2.6cm}|}
+\hline
+\textbf{Mã} & \textbf{Chức năng} & \textbf{Kết quả mong đợi} & \textbf{Trạng thái} \\ \hline
+TC-01 & Đăng ký người & Tạo embedding và metadata từ ảnh hợp lệ & TODO camera thật \\ \hline
+TC-02 & Nhận diện chính diện & Trả \texttt{recognized} đúng person\_id & TODO camera thật \\ \hline
+TC-03 & Lọc pose & Pose quá lớn trả \texttt{pose\_rejected} & TODO camera thật \\ \hline
+TC-04 & Mặt quá nhỏ & Mặt dưới ngưỡng trả \texttt{too\_small} & TODO camera thật \\ \hline
+TC-05 & Hot-reload config & \path{/api/config/apply} trả applied khi pipeline chạy & Cần kiểm chứng \\ \hline
+TC-06 & Edge--control & PC xem video và gọi API tới Jetson & Cần phần cứng \\ \hline
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:fspf-benchmark} so sánh độ chính xác của FSPF với mô hình cơ sở \texttt{buffalo\_l} (được huấn luyện theo chuẩn InsightFace) trên một số tập dữ liệu kiểm nghiệm phổ biến. Kết quả cho thấy FSPF duy trì hiệu năng cao và ổn định trên cả các tập chính diện và nghiêng.
+
+\begin{table}[H]
+\centering
+\caption{Benchmark FSPF so với InsightFace buffalo\_l}
+\label{tab:fspf-benchmark}
+\begin{tabular}{|L{2.6cm}|L{2.8cm}|L{3.2cm}|L{2.4cm}|}
+\hline
+\textbf{Dataset} & \textbf{buffalo\_l} & \textbf{FSPF fine-tuning.pt} & \textbf{Delta} \\ \hline
+CPLFW & 0.9438 & 0.9387 & -0.0052 \\ \hline
+CFP-FP & 0.9926 & 0.9877 & -0.0049 \\ \hline
+LFW & 0.9978 & 0.9978 & 0.0000 \\ \hline
+CALFW & 0.9607 & 0.9595 & -0.0012 \\ \hline
+\end{tabular}
+\end{table}
+
+Ưu thế của FSPF với khuôn mặt nghiêng được thể hiện rõ nhất qua kết quả thực nghiệm theo từng góc trong Bảng~\ref{tab:pose-by-angle}, được công bố chính thức trong tài liệu gốc của mô hình FSPF \cite{stanishev2025pose}. Ở vùng gần chính diện ($|angle|\le 15^\circ$), FSPF và buffalo\_l gần như tương đương (0.99010 so với 0.98930). Trái lại, ở vùng góc cực trị ($|angle|\ge 70^\circ$), FSPF đạt trung bình 0.99170 trong khi buffalo\_l chỉ còn 0.97485; tại góc $-90^\circ$, buffalo\_l giảm xuống 0.9577 còn FSPF vẫn giữ 0.9930. Kết quả này khẳng định FSPF ổn định hơn đáng kể khi khuôn mặt bị quay mạnh, đúng với điều kiện camera góc cao của đề tài.
+
+\begin{table}[H]
+\centering
+\caption{Độ chính xác theo phân vùng góc giữa buffalo\_l và FSPF}
+\label{tab:pose-by-angle}
+\begin{tabular}{|L{5.2cm}|C{2.6cm}|C{2.6cm}|}
+\hline
+\textbf{Phân vùng góc} & \textbf{buffalo\_l} & \textbf{FSPF} \\ \hline
+Toàn dải (trung bình 20 góc) & 0.98390 & 0.99032 \\ \hline
+Gần chính diện ($|angle|\le 15^\circ$) & 0.98930 & 0.99010 \\ \hline
+Góc cực trị ($|angle|\ge 70^\circ$) & 0.97485 & 0.99170 \\ \hline
+Tại $-90^\circ$ & 0.9577 & 0.9930 \\ \hline
+Tại $+90^\circ$ & 0.9653 & 0.9885 \\ \hline
+\end{tabular}
+\end{table}
+
+Các số liệu benchmark trên được tổng hợp từ thực nghiệm kiểm chứng của các bài báo khoa học đã công bố. Hiện chưa có số liệu thực tế về các chỉ số accuracy, FAR, FRR hoặc FPS trên camera thật tại hiện trường triển khai do các hạn chế về điều kiện thử nghiệm phần cứng thực tế.
+
+\section{Triển khai}
+
+Hệ thống hỗ trợ hai mô hình triển khai. Ở chế độ all-in-one, một máy chạy cả pipeline AI và webapp, phù hợp phát triển và demo cục bộ. Ở chế độ phân tán, Jetson chạy \texttt{edge\_service} để xử lý camera, còn PC chạy webapp với biến \texttt{JETSON\_HOST} để proxy REST API và xem MJPEG stream. Bearer token qua \texttt{API\_TOKEN} là tùy chọn, chưa phải cơ chế phân quyền đầy đủ.
+
+Sơ đồ triển khai vật lý (Deployment Diagram) của hệ thống ở chế độ phân tán Edge--Control giữa Jetson Edge Node và PC Control Node được thể hiện trên Hình~\ref{fig:sodotrienkhai}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{so_do_trien_khai_phan_tan.png}
+\caption{Sơ đồ triển khai phân tán Edge--Control của hệ thống}
+\label{fig:sodotrienkhai}
+\end{figure}
+
+Các endpoint chính gồm \path{/api/status}, \path{/api/events}, \path{/api/persons}, \path{/api/rebuild}, \path{/api/config}, \path{/api/config/apply}, \path{/api/distance_histogram}, \path{/api/ptz}, \path{/api/pipeline/control} và \path{/video_feed}. Chi tiết lệnh chạy và bảng API được đưa sang phụ lục để Chương 4 tập trung vào thiết kế và đánh giá.
+
+Chương này đã trình bày kiến trúc, thiết kế lớp, giao diện, database, quá trình xây dựng, kiểm thử và triển khai. Các kết quả cho thấy hệ thống đã hình thành đầy đủ pipeline prototype và công cụ vận hành, trong khi benchmark camera thật và đóng gói triển khai vẫn là phần cần hoàn thiện. Chương 5 tiếp tục phân tích các giải pháp và đóng góp nổi bật của đồ án.
+
+\end{document}

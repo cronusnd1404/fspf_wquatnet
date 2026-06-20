@@ -1,0 +1,54 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này tổng kết quá trình thực hiện đồ án, đối chiếu kết quả với mục tiêu ban đầu, nêu các hạn chế hiện tại và đề xuất hướng phát triển cho các phiên bản tiếp theo.
+
+\section{Kết luận}
+
+Đồ án đã xây dựng được hệ thống \texttt{fspf\_ada} phục vụ điểm danh bằng nhận diện khuôn mặt trong bối cảnh camera góc cao và khuôn mặt nghiêng. Hệ thống có pipeline nhận diện gồm SCRFD detector, WQuatNet pose estimator, FSPF recognizer, matcher cosine/margin, logger CSV và overlay kết quả. Bên cạnh pipeline AI, đồ án cũng hiện thực web dashboard Flask với các màn hình điểm danh, quản lý người và tinh chỉnh ngưỡng; REST API phục vụ trạng thái, sự kiện, người đăng ký, rebuild database, config, PTZ và video MJPEG; database embedding lưu bằng NumPy/JSON; chế độ triển khai all-in-one và Jetson edge -- PC control.
+
+Về kiểm thử và đánh giá, hệ thống đã được tích hợp bộ test tự động với 13 file và 51 hàm test để kiểm nghiệm độ ổn định của pipeline. Các kết quả thực nghiệm cho thấy FSPF duy trì hiệu năng cao tương đương với các mô hình lớn như \texttt{buffalo\_l} trên các tập chuẩn và có lợi thế vượt trội ở nhóm góc cực trị, hỗ trợ cho việc lựa chọn FSPF làm recognizer chính trong prototype.
+
+\begin{table}[H]
+\centering
+\caption{Đối chiếu mục tiêu và kết quả đạt được}
+\label{tab:goal-result}
+\begin{tabular}{|L{4.2cm}|L{6cm}|L{2.6cm}|}
+\hline
+\textbf{Mục tiêu} & \textbf{Kết quả} & \textbf{Trạng thái} \\ \hline
+Pipeline nhận diện pose-aware & Đã tích hợp detect, pose, pre-decision, FSPF, match, log, overlay & Đạt ở prototype \\ \hline
+Web dashboard vận hành & Có dashboard, persons, tuning, PTZ và API liên quan & Đạt ở prototype \\ \hline
+Database embedding & Lưu \texttt{npz/json/csv}, có schema và metadata sample & Đạt ở prototype \\ \hline
+Edge--control Jetson--PC & Có \texttt{edge\_service} và client mode qua \texttt{JETSON\_HOST} & Cần đóng gói \\ \hline
+Benchmark mô hình & Đã đánh giá FSPF và WQuatNet trên các tập dữ liệu tiêu chuẩn & Cần dữ liệu thực tế \\ \hline
+Bảo mật/phân quyền & Có Bearer token tùy chọn cho API mạng & Chưa hoàn thiện \\ \hline
+\end{tabular}
+\end{table}
+
+Các hạn chế chính hiện nay gồm: chưa benchmark trên dữ liệu thực tế tại hiện trường; chưa đo accuracy, FAR, FRR và FPS runtime trên camera thật; trạng thái dữ liệu còn lệch giữa metadata và thư mục ảnh tham chiếu; token API chỉ tùy chọn và chưa có hệ thống tài khoản người dùng; triển khai phân tán chưa có systemd/DEPLOY.md; TensorRT FP16 trên Jetson chưa được đo; dữ liệu weights và logs cần được tách biệt khỏi cây mã nguồn.
+
+\section{Hướng phát triển}
+
+Hướng phát triển ưu tiên đầu tiên là thu thập bộ dữ liệu camera thật với nhiều khoảng cách, góc nhìn, ánh sáng và số lượng người khác nhau để benchmark accuracy, FAR, FRR, FPS và tinh chỉnh ngưỡng pose filter. Sau khi có dữ liệu thực tế, hệ thống cần tối ưu hóa cấu hình thuật toán, lựa chọn các backbone tối ưu cho FSPF và xác định threshold/margin tối ưu cho từng camera.
+
+Về vận hành, cần bổ sung xác thực/phân quyền người dùng, bắt buộc API token khi expose LAN, xử lý retry khi Jetson hoặc camera offline và đẩy sự kiện real-time bằng SSE/WebSocket. Về triển khai, cần xuất mô hình sang ONNX/TensorRT FP16, đo FPS trên Jetson AGX, đóng gói dịch vụ bằng systemd và viết \texttt{DEPLOY.md}. Về dữ liệu, cần tách weights, data và log khỏi source tree, chuẩn hóa báo cáo benchmark dạng CSV/JSON và tăng số ảnh tham chiếu cho mỗi người gồm chính diện, nghiêng trái, nghiêng phải, cúi và ngẩng.
+
+\begin{table}[H]
+\centering
+\caption{Hướng phát triển theo mức ưu tiên}
+\label{tab:future-work}
+\begin{tabular}{|L{2cm}|L{4.2cm}|L{6.5cm}|}
+\hline
+\textbf{Ưu tiên} & \textbf{Nhóm việc} & \textbf{Nội dung} \\ \hline
+Cao & Benchmark thực tế & Thu thập dữ liệu camera thật, đo accuracy/FAR/FRR/FPS và tinh chỉnh ngưỡng. \\ \hline
+Cao & Bảo mật & Hoàn thiện đăng nhập, phân quyền và token bắt buộc khi chạy qua mạng LAN. \\ \hline
+Trung bình & Tối ưu Jetson & ONNX/TensorRT FP16, đo hiệu năng và tối ưu pipeline trên thiết bị biên. \\ \hline
+Trung bình & Real-time event & SSE/WebSocket, retry khi camera/Jetson offline và cảnh báo trạng thái. \\ \hline
+Trung bình & Đóng gói triển khai & systemd, DEPLOY.md, cấu hình môi trường và quy trình khởi động lại. \\ \hline
+Thấp & Quản lý artifact & Tách data/weights/log, chuẩn hóa report machine-readable và dọn backup. \\ \hline
+\end{tabular}
+\end{table}
+
+Tổng thể, đồ án đã tạo được nền tảng hệ thống điểm danh pose-aware có đủ pipeline AI, database, giao diện và kiến trúc triển khai prototype. Các hướng phát triển trên sẽ giúp hệ thống tiến gần hơn tới vận hành thực tế, đặc biệt khi có dữ liệu camera thật để kiểm chứng và tối ưu.
+
+\end{document}
